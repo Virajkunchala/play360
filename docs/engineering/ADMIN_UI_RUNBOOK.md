@@ -56,6 +56,10 @@ Run `npm run ui:dev` and open http://127.0.0.1:5173/ . The dev server proxies /s
 
 Sessions are HttpOnly cookies; CSRF tokens stay in memory and are refreshed on reload. No API/operations keys are stored in browser storage. Same-origin CSRF refresh accepts either explicit configured Origin or browser Sec-Fetch-Site=same-origin with matching configured host; cross-origin requests remain denied. Staff catalog returns names/grids/module flags without prices/contacts; applicable quote APIs supply current prices.
 
+## Create staff logins without email
+
+Owner/manager Staff screens create active staff logins directly using the existing scoped staff API. Enter the staff email and a temporary password twice, choose the current-property role, then select **Create staff login**. Give the password privately to the person; it is never emailed, displayed after submission, saved by the browser or included in staff lists. The person can change it from Account after signing in. Owners can create managers or receptionists; managers can create receptionists only at their managed property. Owner accounts remain a protected bootstrap/ownership operation, and Operator is not an assignable role in the current staff schema.
+
 Owner/manager administration menus are absent for receptionists; backend permissions remain authoritative. Operations views provide masked health/queue/activity/alerts/reconciliation only. Alert acknowledgement/dead-letter retry still use trusted operations administration, not these browser routes. Historical finance/revenue report APIs are not provided and no fake revenue dashboard is shown.
 
 Mutation forms disable duplicate submission and retain exact reference/body after ambiguous booking/membership errors. Retry the same action before starting a new transaction; navigating away or reloading clears in-memory drafts. Frontend text is escaped by React. No external font/image dependency is required.

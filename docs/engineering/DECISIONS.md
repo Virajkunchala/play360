@@ -194,3 +194,7 @@ Do not call a Playo order ID its booking ID. Project the optional mapped Playo b
 
 ## Explicit developer monitoring access -6 November2026
 User confirmed host-wide infrastructure metrics must be restricted to explicitly enabled developer accounts. Use a server-managed staff UUID allowlist, not property ownership/manager privileges or a frontend key. Developer monitoring has aggregate host/process/database/environment visibility across properties but no customer/finance payloads or shell/control actions. Rolling in-memory route-template metrics are bounded and reset on restart; API outage, backups, TLS expiry and external alerting require independent tooling. Existing demo owner was explicitly authorized for local access only.
+
+## Direct staff creation without email - 25 November 2026
+
+For a small property team without configured invitation delivery, the Staff UI uses the existing authenticated `POST /staff/users` provisioning endpoint. It requires a twice-entered 12–128-character temporary password; the browser clears it after success and the API hashes it, atomically creates the property assignment and writes its audit event. Owners can create managers/receptionists, while managers remain limited server-side to receptionists at their managed property. Additional owners remain outside ordinary UI lifecycle, and Operator is not yet represented in the persisted staff-role model; neither is falsely offered by the UI.
