@@ -1,0 +1,2 @@
+DROP INDEX staff_booking_reference;
+CREATE UNIQUE INDEX staff_booking_reference ON inventory_operations(organization_id,staff_property_id,staff_environment,external_reference) WHERE integration_id IS NULL;

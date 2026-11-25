@@ -1,0 +1,304 @@
+{
+  "fixtureVersion": 1,
+  "organizations": [
+    {
+      "id": "10000000-0000-4000-8000-000000000000",
+      "name": "Sample Property Organization",
+      "properties": [
+        {
+          "id": "10000000-0000-4000-8000-000000000001",
+          "name": "Sample First Property (test settings)",
+          "timezone": "Asia/Kolkata",
+          "currency": "INR",
+          "config": {
+            "version": 1,
+            "modules": {
+              "offlineBookings": true,
+              "staffBlocks": true,
+              "memberships": false,
+              "reporting": true
+            },
+            "bookingHorizonDays": 60
+          },
+          "resources": [
+            {
+              "id": "badminton-1",
+              "name": "badminton 1",
+              "sports": [
+                "badminton"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "06:00",
+              "closingTime": "23:00",
+              "rateMinor": 60000
+            },
+            {
+              "id": "badminton-2",
+              "name": "badminton 2",
+              "sports": [
+                "badminton"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "06:00",
+              "closingTime": "23:00",
+              "rateMinor": 60000
+            },
+            {
+              "id": "badminton-3",
+              "name": "badminton 3",
+              "sports": [
+                "badminton"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "06:00",
+              "closingTime": "23:00",
+              "rateMinor": 60000
+            },
+            {
+              "id": "badminton-4",
+              "name": "badminton 4",
+              "sports": [
+                "badminton"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "06:00",
+              "closingTime": "23:00",
+              "rateMinor": 60000
+            },
+            {
+              "id": "table_tennis-1",
+              "name": "table tennis 1",
+              "sports": [
+                "table_tennis"
+              ],
+              "active": true,
+              "slotMinutes": 30,
+              "openingTime": "08:00",
+              "closingTime": "22:00",
+              "rateMinor": 20000
+            },
+            {
+              "id": "table_tennis-2",
+              "name": "table tennis 2",
+              "sports": [
+                "table_tennis"
+              ],
+              "active": true,
+              "slotMinutes": 30,
+              "openingTime": "08:00",
+              "closingTime": "22:00",
+              "rateMinor": 20000
+            },
+            {
+              "id": "table_tennis-3",
+              "name": "table tennis 3",
+              "sports": [
+                "table_tennis"
+              ],
+              "active": true,
+              "slotMinutes": 30,
+              "openingTime": "08:00",
+              "closingTime": "22:00",
+              "rateMinor": 20000
+            },
+            {
+              "id": "table_tennis-4",
+              "name": "table tennis 4",
+              "sports": [
+                "table_tennis"
+              ],
+              "active": true,
+              "slotMinutes": 30,
+              "openingTime": "08:00",
+              "closingTime": "22:00",
+              "rateMinor": 20000
+            },
+            {
+              "id": "cricket-1",
+              "name": "cricket 1",
+              "sports": [
+                "cricket"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "06:00",
+              "closingTime": "23:00",
+              "rateMinor": 120000
+            },
+            {
+              "id": "snooker-1",
+              "name": "snooker 1",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-2",
+              "name": "snooker 2",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-3",
+              "name": "snooker 3",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-4",
+              "name": "snooker 4",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-5",
+              "name": "snooker 5",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-6",
+              "name": "snooker 6",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-7",
+              "name": "snooker 7",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            },
+            {
+              "id": "snooker-8",
+              "name": "snooker 8",
+              "sports": [
+                "snooker"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "10:00",
+              "closingTime": "00:00",
+              "rateMinor": 30000
+            }
+          ],
+          "integrations": [
+            {
+              "id": "10000000-0000-4000-8000-000000000010",
+              "provider": "khelomore",
+              "enabled": true,
+              "flow": "direct"
+            },
+            {
+              "id": "10000000-0000-4000-8000-000000000011",
+              "provider": "playo",
+              "enabled": true,
+              "flow": "order"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000000",
+      "name": "Isolation Test Organization",
+      "properties": [
+        {
+          "id": "20000000-0000-4000-8000-000000000001",
+          "name": "Sample Second Property",
+          "timezone": "Asia/Kolkata",
+          "currency": "INR",
+          "config": {
+            "version": 1,
+            "modules": {
+              "offlineBookings": false,
+              "staffBlocks": false,
+              "memberships": false,
+              "reporting": false
+            },
+            "bookingHorizonDays": 30
+          },
+          "resources": [
+            {
+              "id": "badminton-1",
+              "name": "Shared sport physical court",
+              "sports": [
+                "badminton",
+                "pickleball"
+              ],
+              "active": true,
+              "slotMinutes": 30,
+              "openingTime": "07:00",
+              "closingTime": "21:00",
+              "rateMinor": 45000
+            },
+            {
+              "id": "tennis-1",
+              "name": "Tennis Court",
+              "sports": [
+                "tennis"
+              ],
+              "active": true,
+              "slotMinutes": 60,
+              "openingTime": "08:00",
+              "closingTime": "20:00",
+              "rateMinor": 70000
+            }
+          ],
+          "integrations": [
+            {
+              "id": "20000000-0000-4000-8000-000000000011",
+              "provider": "playo",
+              "enabled": true,
+              "flow": "direct"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

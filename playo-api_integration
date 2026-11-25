@@ -1,0 +1,770 @@
+https://documenter.getpostman.com/view/18165392/2sBYAxRVMi
+
+
+Playo - External Venue Integration API Specifications v2.0
+Introduction
+GET
+Fetch Availability
+POST
+Order Create
+POST
+Order Confirm
+POST
+Order Cancel
+POST
+Booking Create
+POST
+Booking Cancel
+POST
+Map Playo Bookings
+Playo - External Venue Integration API Specifications v2.0
+Contact: danish@playo.co
+
+Integration flows
+The external venue implements these APIs and Playo calls them. Choose the flow supported by your integration:
+
+For order based bookings, clients have to provide following APIs:
+
+Fetch Availability
+
+Order Create
+
+Order Confirm
+
+Order Cancel
+
+Booking Cancel
+
+Map Playo Bookings (Optional)
+
+For non-order based bookings, clients have to provide APIs:
+
+Fetch Availability
+
+Booking Create
+
+Booking Cancel
+
+Map Playo Bookings (Optional)
+
+NOTE: For order based bookings, clients must make sure that /order/cancel API should be called for confirmed bookings. Also make sure that /order/cancel API must cancel the confirmed bookings if there exists (This is a must to remove all the open orders - orders for which there is/are no corresponding playo bookings).
+
+Request conventions
+Use X-API-Key: and Accept: application/json for every request. POST bodies use Content-Type: application/json. Replace the example base URL with the external venue API URL and configure the API key locally.
+
+Venue, sport, and court IDs refer to the external venue system and must match the IDs agreed during onboarding. Dates use YYYY-MM-DD; times use HH:MM:SS. Agree timezone, currency, money precision, and overnight-slot behavior during onboarding; these examples do not establish those policies.
+
+Examples and ID mapping
+All amounts and order/booking IDs are illustrative, not live booking records. Examples use venue 110, sport 1, court 313, and date 2026-12-12. The primary availability example is abbreviated; return all relevant courts and slots in production.
+
+playoOrderId identifies a Playo order entry. externalOrderId identifies a reservation at the venue. externalBookingId identifies a confirmed external booking. playoBookingId identifies the corresponding Playo booking and is distinct from playoOrderId. Return one matching mapping for every requested creation/confirmation entry.
+
+Order-create requests use string playoOrderId values. Direct booking-create requests use integer playoOrderId values; responses and cancellations use strings. These types match the current integration.
+
+Responses and transaction behavior
+Use string requestStatus values: "1" for success and "0" for failure, with a descriptive message. Use JSON booleans for availability. Order creation, order confirmation, direct booking creation, and booking cancellation must apply to all requested entries or none.
+
+Each endpoint includes JSON request/response schemas. Failure schemas describe the application-level envelope; HTTP error codes, reservation expiry, duplicate-request/idempotency behavior, and retry rules must be agreed separately.
+
+For court booking, available controls availability; ticketsAvailable: 0 does not make an available court unavailable. For ticketing, include the remaining ticket count and include numTickets in creation requests. price is per ticket and paidAtPlayo is the total collected for all tickets in the entry.
+
+When user information sharing is disabled, the generic integration sends 9999999999 and playo@playo.co as contact defaults. Schemas use the default Playo field names; partner-specific renamed fields are agreed separately.
+
+AUTHORIZATION
+API Key
+Key
+X-API-Key
+
+Value
+"<api_key>"
+
+POST
+Booking Create
+https://api.example.com/booking/create
+Create confirmed bookings directly, as an alternative to the order flow. Create all entries or none. clubDiscount is included to match the current generic client.
+
+Request schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "venueId": {
+      "type": "string",
+      "description": "External venue ID."
+    },
+    "userName": {
+      "type": "string"
+    },
+    "userMobile": {
+      "type": "string",
+      "description": "Generic default: 9999999999 when user info sharing is disabled."
+    },
+    "userEmail": {
+      "type": "string",
+      "description": "Generic default: playo@playo.co when user info sharing is disabled."
+    },
+    "bookings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "courtId": {
+            "type": "string",
+            "description": "External court ID."
+          },
+          "startTime": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$"
+          },
+          "endTime": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Price per slot, or per ticket for ticketing."
+          },
+          "paidAtPlayo": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Total amount collected by Playo for this entry, across all tickets if applicable."
+          },
+          "playoOrderId": {
+            "type": "integer",
+            "description": "Current generic client sends an integer here; response mapping returns a string."
+          },
+          "numTickets": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Include only for ticketing activities."
+          },
+          "clubDiscount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Sent by the current generic client; absent from the old published example. Business meaning should be confirmed before making it mandatory for every partner."
+          }
+        },
+        "required": [
+          "date",
+          "courtId",
+          "startTime",
+          "price",
+          "paidAtPlayo",
+          "playoOrderId"
+        ]
+      }
+    }
+  },
+  "required": [
+    "venueId",
+    "userName",
+    "bookings"
+  ]
+}
+Success response schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "bookingIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "externalBookingId": {
+            "type": "string"
+          },
+          "playoOrderId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "externalBookingId",
+          "playoOrderId"
+        ]
+      }
+    },
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bookingIds",
+    "requestStatus",
+    "message"
+  ]
+}
+Business failure schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "0"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestStatus",
+    "message"
+  ]
+}
+AUTHORIZATION
+API Key
+Key
+X-API-Key
+
+Value
+"<api_key>"
+
+HEADERS
+Accept
+application/json
+
+Content-Type
+application/json
+
+Body
+raw (json)
+View More
+json
+{
+  "venueId": "110",
+  "userName": "Demo Customer",
+  "userMobile": "9999999999",
+  "userEmail": "playo@playo.co",
+  "bookings": [
+    {
+      "date": "2026-12-12",
+      "courtId": "313",
+      "startTime": "06:00:00",
+      "endTime": "06:30:00",
+      "price": 300.0,
+      "paidAtPlayo": 300.0,
+      "playoOrderId": 100003,
+      "clubDiscount": 0.0
+    },
+    {
+      "date": "2026-12-12",
+      "courtId": "313",
+      "startTime": "06:30:00",
+      "endTime": "07:00:00",
+      "price": 300.0,
+      "paidAtPlayo": 300.0,
+      "playoOrderId": 100004,
+      "clubDiscount": 0.0
+    }
+  ]
+}
+Example Request
+Successful Response
+View More
+curl
+curl --location 'https://api.example.com/booking/create' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data-raw '{
+  "venueId": "110",
+  "userName": "Demo Customer",
+  "userMobile": "9999999999",
+  "userEmail": "playo@playo.co",
+  "bookings": [
+    {
+      "date": "2026-12-12",
+      "courtId": "313",
+      "startTime": "06:00:00",
+      "endTime": "06:30:00",
+      "price": 300.0,
+      "paidAtPlayo": 300.0,
+      "playoOrderId": 100003,
+      "clubDiscount": 0.0
+    },
+    {
+      "date": "2026-12-12",
+      "courtId": "313",
+      "startTime": "06:30:00",
+      "endTime": "07:00:00",
+      "price": 300.0,
+      "paidAtPlayo": 300.0,
+      "playoOrderId": 100004,
+      "clubDiscount": 0.0
+    }
+  ]
+}'
+200 OK
+Example Response
+Body
+Headers (1)
+View More
+json
+{
+  "bookingIds": [
+    {
+      "externalBookingId": "EXT-BKG-70003",
+      "playoOrderId": "100003"
+    },
+    {
+      "externalBookingId": "EXT-BKG-70004",
+      "playoOrderId": "100004"
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}
+POST
+Booking Cancel
+https://api.example.com/booking/cancel
+Cancel confirmed bookings. This example uses a full refund. price is the refundable amount and refundAtPlayo is the amount refunded by Playo. Cancel all entries or none.
+
+Request schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "bookingIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "playoOrderId": {
+            "type": "string"
+          },
+          "externalBookingId": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Refundable amount under the cancellation policy, not original booking price."
+          },
+          "refundAtPlayo": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Amount refunded to the customer by Playo."
+          }
+        },
+        "required": [
+          "playoOrderId",
+          "externalBookingId",
+          "price",
+          "refundAtPlayo"
+        ]
+      }
+    }
+  },
+  "required": [
+    "bookingIds"
+  ]
+}
+Success response schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestStatus",
+    "message"
+  ]
+}
+Business failure schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "0"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestStatus",
+    "message"
+  ]
+}
+AUTHORIZATION
+API Key
+Key
+X-API-Key
+
+Value
+"<api_key>"
+
+HEADERS
+Accept
+application/json
+
+Content-Type
+application/json
+
+Body
+raw (json)
+View More
+json
+{
+  "bookingIds": [
+    {
+      "playoOrderId": "100001",
+      "externalBookingId": "EXT-BKG-70001",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    },
+    {
+      "playoOrderId": "100002",
+      "externalBookingId": "EXT-BKG-70002",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    }
+  ]
+}
+Example Request
+Successful Response
+View More
+curl
+curl --location 'https://api.example.com/booking/cancel' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data '{
+  "bookingIds": [
+    {
+      "playoOrderId": "100001",
+      "externalBookingId": "EXT-BKG-70001",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    },
+    {
+      "playoOrderId": "100002",
+      "externalBookingId": "EXT-BKG-70002",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    }
+  ]
+}'
+200 OK
+Example Response
+Body
+Headers (1)
+json
+{
+  "requestStatus": "1",
+  "message": "Success"
+}
+POST
+Map Playo Bookings
+https://api.example.com/booking/map
+Optional acknowledgement linking external bookings to Playo booking IDs. The correct key is bookingIds.
+
+Request schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "bookingIds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "externalBookingId": {
+            "type": "string"
+          },
+          "playoBookingId": {
+            "type": "string",
+            "description": "Playo booking ID, distinct from the Playo order entry ID."
+          }
+        },
+        "required": [
+          "externalBookingId",
+          "playoBookingId"
+        ]
+      }
+    }
+  },
+  "required": [
+    "bookingIds"
+  ]
+}
+Success response schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestStatus",
+    "message"
+  ]
+}
+Business failure schema:
+
+View More
+json
+{
+  "type": "object",
+  "properties": {
+    "requestStatus": {
+      "type": "string",
+      "enum": [
+        "0"
+      ]
+    },
+    "message": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestStatus",
+    "message"
+  ]
+}
+AUTHORIZATION
+API Key
+Key
+X-API-Key
+
+Value
+"<api_key>"
+
+HEADERS
+Accept
+application/json
+
+Content-Type
+application/json
+
+Body
+raw (json)
+View More
+json
+{
+  "bookingIds": [
+    {
+      "externalBookingId": "EXT-BKG-70001",
+      "playoBookingId": "900001"
+    },
+    {
+      "externalBookingId": "EXT-BKG-70002",
+      "playoBookingId": "900002"
+    }
+  ]
+
+
+  curl --location 'https://api.example.com/booking/map' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data '{
+  "bookingIds": [
+    {
+      "externalBookingId": "EXT-BKG-70001",
+      "playoBookingId": "900001"
+    },
+    {
+      "externalBookingId": "EXT-BKG-70002",
+      "playoBookingId": "900002"
+    }
+  ]
+}'{
+  "requestStatus": "1",
+  "message": "Success"
+}curl --location 'https://api.example.com/booking/cancel' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data '{
+  "bookingIds": [
+    {
+      "playoOrderId": "100001",
+      "externalBookingId": "EXT-BKG-70001",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    },
+    {
+      "playoOrderId": "100002",
+      "externalBookingId": "EXT-BKG-70002",
+      "price": 300.0,
+      "refundAtPlayo": 300.0
+    }
+  ]
+}'{
+  "requestStatus": "1",
+  "message": "Success"
+}curl --location 'https://api.example.com/availability?venue_id=110&sport_id=1&date=2026-12-12' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>'{
+  "courts": [
+    {
+      "courtId": "313",
+      "courtName": "Court - 1",
+      "slots": [
+        {
+          "startTime": "06:00:00",
+          "endTime": "06:30:00",
+          "available": true,
+          "ticketsAvailable": 0
+        },
+        {
+          "startTime": "06:30:00",
+          "endTime": "07:00:00",
+          "available": true,
+          "ticketsAvailable": 0
+        },
+        {
+          "startTime": "14:00:00",
+          "endTime": "14:30:00",
+          "available": false,
+          "ticketsAvailable": 0
+        }
+      ]
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}{
+  "courts": [
+    {
+      "courtId": "313",
+      "courtName": "Court - 1",
+      "slots": [
+        {
+          "startTime": "06:00:00",
+          "endTime": "06:30:00",
+          "available": true,
+          "ticketsAvailable": 0
+        },
+        {
+          "startTime": "06:30:00",
+          "endTime": "07:00:00",
+          "available": true,
+          "ticketsAvailable": 0
+        },
+        {
+          "startTime": "14:00:00",
+          "endTime": "14:30:00",
+          "available": false,
+          "ticketsAvailable": 0
+        }
+      ]
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}{
+  "orderIds": [
+    {
+      "externalOrderId": "EXT-ORD-50001",
+      "playoOrderId": "100001"
+    },
+    {
+      "externalOrderId": "EXT-ORD-50002",
+      "playoOrderId": "100002"
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}{
+  "orderIds": [
+    {
+      "externalOrderId": "EXT-ORD-50001",
+      "playoOrderId": "100001"
+    },
+    {
+      "externalOrderId": "EXT-ORD-50002",
+      "playoOrderId": "100002"
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}{
+  "bookingIds": [
+    {
+      "externalBookingId": "EXT-BKG-70001",
+      "playoOrderId": "100001"
+    },
+    {
+      "externalBookingId": "EXT-BKG-70002",
+      "playoOrderId": "100002"
+    }
+  ],
+  "requestStatus": "1",
+  "message": "Success"
+}curl --location 'https://api.example.com/order/cancel' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data '{
+  "orderIds": [
+    "EXT-ORD-50001",
+    "EXT-ORD-50002"
+  ]
+}' curl --location 'https://api.example.com/order/cancel' \
+--header 'Accept: application/json' \
+--header 'Content-Type: application/json' \
+--header 'X-API-Key: <api_key>' \
+--data '{
+  "orderIds": [
+    "EXT-ORD-50001",
+    "EXT-ORD-50002"
+  ]
+}' these info about the playo

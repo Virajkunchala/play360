@@ -1,0 +1,180 @@
+/* Dashboard proportions and lower panels adapted from stakeholder HTML. */
+.form-error{margin:16px 0 0;scroll-margin:24px;line-height:1.5}.form-error:focus{outline:2px solid #cf3947;outline-offset:3px}[aria-invalid="true"]{border-color:#cf3947!important}
+.booking form>button{margin:8px 10px 0 0}
+.pretty-date{position:relative;background:white;border:1px solid #dce5f3;border-radius:10px;padding:13px;min-height:48px;white-space:nowrap;font-size:12px}.pretty-date>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pretty-date:focus-within{outline:3px solid #365b9b;outline-offset:3px}.date-icon{margin-left:8px;color:#71809a}
+.schedule-table .slot{position:relative}
+
+aside{width:230px;padding:22px 13px}.brand{font-size:27px;margin-bottom:15px}nav{gap:5px}nav button{padding:12px 13px;font-size:14px;border-radius:9px}header{min-height:64px;padding:14px 28px}main{padding:24px 27px 32px;max-width:1600px}.page-title{margin-bottom:18px}.page-title h1{font-size:27px}.dashboard-welcome{display:flex;justify-content:space-between;align-items:end;margin-bottom:18px;gap:16px}.dashboard-welcome h2{margin:0 0 4px;font-size:23px}.dashboard-welcome p{margin:0;font-size:14px;color:#71809a}.dashboard-welcome time{color:#51617c;white-space:nowrap;font-size:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}.stats>div{min-height:94px;padding:16px;border-radius:12px;align-items:center}.stats strong{font-size:26px}.stats span{font-size:12px}.dashboard-layout{grid-template-columns:minmax(0,1fr) 290px;gap:15px}.panel{border-radius:12px;padding:18px}.schedule-card{padding:0}.schedule-head{padding:16px 17px}.schedule-head h2{font-size:16px}.schedule-tools{display:flex;align-items:center;gap:8px}.schedule-tools button{padding:8px 10px}.schedule-tools time{font-size:12px;white-space:nowrap}.schedule-tools select{max-width:135px;padding:8px}.schedule-scroll{padding:0 14px 14px;max-height:500px}.schedule-table th,.schedule-table td{min-width:120px;height:48px;padding:5px;font-size:12px}.schedule-table th:first-child{min-width:62px;width:62px}.schedule-table thead th{height:54px;padding:12px 6px}.schedule-table tbody th{padding:14px 8px}.schedule-table .slot{padding:7px 8px;font-size:11px;min-height:39px;border-radius:6px}.schedule-table .slot small{font-size:10px;margin-top:3px}.schedule-table .slot.available{background:transparent;border-left:3px solid transparent;color:#9daac0}.quick-actions{padding:14px}.quick-actions h2{display:none}.quick-grid{gap:9px}.quick-grid button{min-height:80px;padding:13px 6px;font-size:12px}.resource-status{margin-top:14px}.resource-status h2{font-size:16px}.resource-status-item{padding:10px 0}.dashboard-bottom{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-top:15px}.dashboard-bottom h2{font-size:16px;margin-bottom:18px}.booking-list-scroll{overflow:auto}.booking-data{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.booking-data th{text-align:left;color:#62718b;background:#f8fafd;padding:10px 8px;font-weight:600}.booking-data td{padding:10px 8px;border-bottom:1px solid #edf0f5}.partner-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #edf0f5;font-size:13px}.partner-row small{display:block;color:#71809a;margin-top:4px}.partner-row .tag{background:#fff1cd;color:#94610d;border:0}.section-head .secondary{padding:7px 10px;font-size:11px}@media(min-width:1450px){aside{width:230px}.dashboard-layout{grid-template-columns:minmax(0,1fr) 290px}}@media(max-width:1100px){.dashboard-layout{grid-template-columns:1fr}.dashboard-bottom{grid-template-columns:1fr}.dashboard-side{grid-template-columns:1fr 1fr}.schedule-scroll{max-height:500px}}@media(max-width:650px){aside{width:100%;padding:16px}main{padding:20px 12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats>div{padding:14px;display:flex}.dashboard-welcome{display:block}.dashboard-welcome time{display:block;margin-top:12px}.schedule-head{align-items:start;flex-direction:column}.schedule-tools{width:100%;flex-wrap:wrap}.schedule-tools select{margin-left:auto;max-width:130px}.dashboard-side{grid-template-columns:1fr}.dashboard-bottom{grid-template-columns:1fr}.schedule-card{padding:0}}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.schedule-table th,.schedule-table td{min-width:160px;height:72px;padding:8px}.schedule-table thead th{height:80px;font-size:16px;padding:16px 10px}.schedule-table th small{font-size:13px;line-height:1.5;margin-top:3px}.schedule-table tbody th{font-size:14px;text-align:center}.schedule-table .slot{font-size:13px;line-height:1.45;border-radius:9px;padding:10px 12px}.schedule-table .slot strong{display:block;font-size:13px;font-weight:700}.schedule-table .slot small{font-size:12px}.schedule-table .slot.available{background:white;border-left:0;min-height:52px}.schedule-table .slot.available:hover,.schedule-table .slot.available:focus-visible{background:#f2f7ff}.schedule-table .slot.available:hover:after,.schedule-table .slot.available:focus-visible:after{content:'Book slot';color:#1765d8;font-size:12px}.dashboard-welcome h2{display:none}.schedule-head{padding:22px 24px}.schedule-head h2{font-size:20px}.schedule-tools time{font-size:14px}.schedule-tools button{padding:10px 13px}.schedule-tools select{max-width:170px;padding:10px;font-size:14px}.schedule-scroll{max-height:610px}@media(max-width:650px){.schedule-head{padding:18px}.schedule-table th,.schedule-table td{min-width:140px}.schedule-table thead th{font-size:14px}.schedule-table th small{font-size:12px}.schedule-tools time{font-size:12px}}
+
+/* Keep court statuses consistent with the dashboard legend. */
+.schedule-table .slot.available{background:white;color:#95a7bf;border-left:0}
+.schedule-table .slot.booked{background:#e5efff;color:#1854ad;border-left:3px solid #2267e8}
+.schedule-table .slot.held{background:#fff2d1;color:#94610d;border-left:3px solid #efbb39}
+.schedule-table .slot.blocked{background:#fee7ed;color:#ae3f59;border-left:3px solid #ef4768}
+
+.schedule-table .slot.has-partner-logo{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto;column-gap:6px;row-gap:3px;align-items:center;align-content:center;padding:10px}
+.schedule-table .slot .partner-logo{position:static;grid-column:2;grid-row:1;width:30px;height:30px;object-fit:contain;border-radius:5px;pointer-events:none}
+
+/* Compact title/logo row with the time immediately below. */
+.schedule-table .slot.has-partner-logo strong{grid-column:1;grid-row:1}
+.schedule-table .slot.has-partner-logo small{grid-column:1 / -1;grid-row:2}
+.schedule-table .slot strong,.schedule-table .slot small{display:block;white-space:nowrap}
+.schedule-table .slot strong{font-size:clamp(10px,0.88vw,13px);line-height:1.45}
+.schedule-table .slot small{font-size:clamp(11px,0.9vw,13px);line-height:1.5}
+.schedule-table th,.schedule-table td{min-width:210px}
+.dashboard-bottom>.panel{min-width:0;max-width:100%}
+
+.schedule-table .slot .partner-logo.district-logo{transform:scale(1.35);transform-origin:center}
+
+.source-booking-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 12px}
+.source-booking-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:white;border:1px solid #e2e9f5;border-radius:14px;padding:20px;min-width:0}
+.source-booking-card span{display:block;color:#526783;font-size:15px;font-weight:600}
+.source-booking-card strong{display:block;font-size:30px;line-height:1.3;color:#132442;margin:5px 0}
+.source-booking-card small{font-size:12px;color:#7486a5}
+.source-booking-card img{object-fit:contain;flex-shrink:0;border-radius:7px}
+.calendar-summary{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0 0 20px;color:#7385a4;font-size:13px}
+.calendar-summary strong{color:#243c60;margin-left:5px}
+@media(max-width:900px){.source-booking-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.source-booking-card{padding:14px;gap:7px}.source-booking-card img{width:30px;height:30px}.source-booking-card span{font-size:13px}}
+
+/* Keep slot actions in view without moving the calendar underneath. */
+.booking-dialog{width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #dce5f3;border-radius:20px;background:#fff;color:#142644;overflow:auto;box-shadow:0 24px 80px #10234140}
+.booking-dialog::backdrop{background:rgb(12 27 51 / 48%)}
+.booking-dialog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;border-bottom:1px solid #e2e9f4;position:sticky;top:0;background:#fff;z-index:1}
+.booking-dialog-toolbar>span{font-weight:700}
+.booking-dialog-toolbar button{padding:10px 16px}
+.booking-dialog .panel.booking{margin:0;border:0;border-radius:0;box-shadow:none;padding:24px}
+.booking-dialog .booking h2{padding:0;font-size:24px}
+.booking-dialog-hint{padding:0 24px 20px;margin:0}
+@media(max-width:600px){.booking-dialog .form-grid{grid-template-columns:1fr}.booking-dialog .panel.booking{padding:18px}.booking-dialog-toolbar{padding:12px 18px}.booking-dialog .booking h2{font-size:21px}}
+
+.channel-restrictions-control{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0;color:#63738b;font-size:12px}.channel-restrictions-control label{display:flex;align-items:center;gap:8px;margin:0;color:#304b70}.channel-restrictions-control input{width:16px;height:16px}.channel-restriction-badges{display:flex;flex-direction:column;gap:4px;margin-top:8px;max-width:100%;white-space:normal}.channel-restriction-badges:empty{display:none}.channel-restriction-badge{display:block;padding:4px 7px;border:1px solid #cdbbe9;border-radius:6px;background:#f2ebfb;color:#63398b;font-size:10px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}.slot-channel-details{margin:18px 0;padding:16px;background:#f7f2fc;border:1px solid #dfd1ef;border-radius:12px}.slot-channel-details h3{margin:0 0 8px}.slot-channel-details>div{margin:12px 0}.slot-channel-details p{font-size:13px;margin:6px 0}.slot-channel-details small{font-size:11px;color:#64748b}
+
+.recent-bookings{min-width:0}.recent-bookings .booking-list-scroll{max-height:360px;overflow:auto}.recent-bookings .booking-data small{display:block;white-space:normal;margin-top:4px}.recent-bookings .booking-data td{vertical-align:top}.recent-bookings .tag.cancelled{background:#fff0f3;color:#af334e}.recent-bookings .section-head{gap:12px;flex-wrap:wrap}
+
+.shell>aside nav button{justify-content:flex-start;align-items:center;gap:12px}.sidebar-icon{display:block;width:18px;height:18px;flex:0 0 18px;opacity:.92}.shell>aside nav button.active .sidebar-icon{opacity:1}@media(max-width:650px){.shell>aside nav button{gap:8px}.sidebar-icon{width:16px;height:16px;flex-basis:16px}}
+
+.dashboard-side{display:grid;align-self:start;align-content:start;grid-auto-rows:max-content;gap:16px}.dashboard-side>.panel{align-self:start}.quick-grid button{display:block;text-align:center}.quick-grid .sidebar-icon{width:22px;height:22px;display:block;flex:none;margin:0 auto 10px;color:#1963db}.quick-grid button:last-child:nth-child(odd){grid-column:1/-1}
+
+/* Compact slot form; keep scrolling inside the dialog on small screens. */
+.booking-dialog{width:min(620px,calc(100vw - 24px));border-radius:16px}
+.booking-dialog-toolbar{padding:10px 18px;font-size:13px}
+.booking-dialog-toolbar button{padding:8px 12px;font-size:13px}
+.booking-dialog .panel.booking{padding:18px}
+.booking-dialog .booking h2{font-size:21px;margin:0 0 6px}
+.booking-dialog .booking>p.muted{margin:0 0 12px;font-size:13px}
+.booking-dialog .quote{margin:0 0 14px;padding:10px 12px;font-size:14px}
+.booking-dialog .form-grid{gap:0 14px}
+.booking-dialog label{font-size:13px;gap:5px;margin-bottom:12px;min-width:0}
+.booking-dialog input,.booking-dialog select{padding:10px 12px;min-height:42px;font-size:14px}
+.booking-dialog button{min-height:40px;padding:10px 14px;font-size:13px}
+.booking-dialog form>button{margin:0 8px 8px 0}
+.booking-dialog .inline-payment{margin:0 0 14px;padding-top:12px;border-top:1px solid #e2e9f4}
+.booking-dialog .inline-payment h3{font-size:14px;margin:0 0 10px}
+.booking-dialog .inline-payment .muted{font-size:12px;line-height:1.45;margin:4px 0 0}
+.booking-dialog .notice{padding:10px 12px;margin-bottom:12px;font-size:13px}
+.booking-dialog .booking>button{margin:4px 8px 0 0}
+@media(max-width:600px){.booking-dialog .panel.booking{padding:14px}.booking-dialog-toolbar{padding:10px 14px}.booking-dialog .booking h2{font-size:19px}.booking-dialog .form-grid{grid-template-columns:1fr}}
+
+/* District register uses compact rows; management forms expand on demand. */
+.district-record{padding:12px 0;border-bottom:1px solid #e2e9f4;min-width:0}
+.district-record:last-of-type{border-bottom:0}
+.district-record-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.district-record h3{margin:0;font-size:14px;overflow-wrap:anywhere}
+.district-record-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#62718b}
+.district-record-status .tag{padding:3px 8px;font-size:11px}
+.district-record-slot{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 0;font-size:13px;color:#62718b;line-height:1.5}
+.district-record-slot strong{color:#315078;font-weight:600}
+.district-record-actions{margin-top:8px;font-size:13px}
+.district-record-actions summary{cursor:pointer;color:#1963db;font-weight:600;padding:5px 0;min-height:30px}
+.district-record-actions[open]{padding:0 12px 12px;background:#f8faff;border-radius:8px}
+.district-record-actions label{margin-bottom:10px;font-size:13px}
+.district-record-actions input,.district-record-actions select{padding:10px;font-size:13px}
+.district-record-actions button{padding:10px 14px;font-size:13px}
+@media(max-width:600px){.district-record-head{align-items:flex-start;flex-direction:column}.district-record-slot{font-size:12px;gap:4px 10px}}
+
+/* Supplied Play360 artwork: preserve the full square logo and its proportions. */
+.shell>aside .brand-image{justify-content:center;margin:0 0 14px}
+.brand-image img{display:block;max-width:100%;height:auto;object-fit:contain;border-radius:10px}
+.shell>aside .brand-image img{width:120px}
+.shell>aside .brand-image+.eyebrow{margin-top:12px}
+.login-art .brand-image{margin:0;justify-content:center}
+.login-art .brand-image img{width:280px}
+.login-art h1{margin:28px 0 18px;font-size:38px}
+@media(max-width:650px){.shell>aside .brand-image{justify-content:flex-start;margin-bottom:8px}.shell>aside .brand-image img{width:86px}.login-art .brand-image img{width:160px}.login-art h1{margin:18px 0 0;font-size:28px}}
+
+.workspace>header .header-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}.header-actions button{font-size:13px;padding:10px 14px;white-space:nowrap}
+@media(max-width:650px){.workspace>header{flex-wrap:wrap;gap:12px}.workspace>header .header-actions{margin-left:auto;gap:8px}.header-actions button{font-size:12px;padding:9px 12px}}
+
+.workspace>header .profile-dropdown{position:relative;display:block;flex-shrink:0;margin-left:auto}
+.profile-trigger{display:flex;align-items:center;gap:10px;background:#eef4ff;color:#1963db;font-size:13px;padding:8px 12px;border-radius:24px}
+.profile-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#1963db;color:white;font-size:14px}
+.profile-options{position:absolute;right:0;top:100%;padding:8px;min-width:170px;background:white;border:1px solid #dce5f3;border-radius:12px;box-shadow:0 12px 30px #10234120;z-index:20}
+.profile-options button{display:block;width:100%;text-align:left;background:white;color:#315078;padding:11px 12px;font-size:13px;border-radius:7px}
+.profile-options button:hover,.profile-options button:focus-visible{background:#eef4ff}
+.profile-options button:last-child{color:#b83b50}
+
+/* Compact sign-in layout fits laptop screens and keeps the form first on mobile. */
+.login.login-compact{width:min(920px,calc(100% - 40px));min-height:0;margin:clamp(20px,6vh,56px) auto;grid-template-columns:.9fr 1.1fr;background:#fff}
+.login-compact .login-art{padding:36px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(145deg,#10213d,#174583)}
+.login-compact .login-art .brand-image img{width:190px}
+.login-compact .login-art h1{font-size:30px;line-height:1.15;margin:26px 0 12px}
+.login-compact .login-art p{font-size:13px;margin:0;line-height:1.5}
+.login-compact .login-form{padding:46px 40px;align-self:center;min-width:0}
+.login-compact .login-form .eyebrow{margin:0 0 12px}
+.login-compact .login-form h2{font-size:28px;margin:0 0 8px}
+.login-compact .login-form>p.muted{margin:0;font-size:14px}
+.login-compact .login-form form{margin:24px 0 20px}
+.login-compact label{font-size:13px;margin-bottom:14px;gap:6px}
+.login-compact input{padding:11px 12px;font-size:14px;min-height:44px}
+.login-compact label[for="login-password"]{margin-bottom:6px}
+.login-password{position:relative;margin-bottom:18px}
+.login-password input{padding-right:52px}
+.login-compact .login-password .password-toggle{position:absolute;right:3px;top:3px;bottom:3px;width:42px;display:grid;place-items:center;padding:0;background:transparent;color:#536b8b;border-radius:8px}
+.login-compact .login-password .password-toggle:hover{background:#eef4ff}
+.login-compact .login-submit{min-height:44px;font-size:14px;padding:11px 16px}
+.login-compact .login-form .login-help{font-size:12px;line-height:1.5}
+.login-compact .form-error{margin:12px 0 0}
+@media(max-width:650px){.login.login-compact{display:block;width:min(440px,calc(100% - 24px));margin:16px auto;border-radius:18px;min-height:0}.login-compact .login-art{padding:16px;align-items:center}.login-compact .login-art .brand-image img{width:94px}.login-compact .login-art h1,.login-compact .login-art p{display:none}.login-compact .login-form{padding:26px 22px}.login-compact .login-form h2{font-size:25px}.login-compact .login-form form{margin:20px 0 16px}}
+
+/* Readable staff tables and contained forms across sidebar screens. */
+.workspace main .booking-data{font-size:14px;line-height:1.5}
+.workspace main .booking-data th,.workspace main .booking-data td{padding:14px 12px;vertical-align:top}
+.workspace main .booking-data th{font-size:13px}
+.workspace main .booking-data small{display:block;font-size:12px;line-height:1.5;margin-top:5px}
+.workspace main .booking-data button{font-size:13px;min-height:40px;margin:0 6px 6px 0}
+.workspace main .booking-list-scroll{max-width:100%;overflow-x:auto}
+.workspace main .panel,.workspace main .two-columns{min-width:0;max-width:100%}
+.workspace main .toolbar,.workspace main .button-row{flex-wrap:wrap}
+.workspace main .button-row label{min-width:0;flex-shrink:0}
+.workspace main .panel>h3{margin-top:28px;margin-bottom:12px}
+.collections-page>.panel{margin-bottom:28px;padding:24px}
+.collections-page .report-filters{margin-top:22px;gap:14px;align-items:end}
+.collections-page .report-filters label{margin-bottom:0}
+.collections-page .stats{gap:16px;margin:22px 0 30px}
+.collections-page .booking-data td:nth-child(n+3){font-variant-numeric:tabular-nums}
+.collections-page .reference-details{font-size:12px;white-space:normal;max-width:290px;margin-top:6px}
+.reference-details summary{cursor:pointer;color:#1963db;padding:5px 0}
+.reference-details span,.reference-details dd{overflow-wrap:anywhere;white-space:normal;margin:4px 0 10px}
+.reference-details dt{font-weight:600;color:#62718b}
+.reference-details dl{margin:8px 0}
+.cash-closing>summary{font-size:20px;font-weight:700;color:#142644;cursor:pointer;padding:4px 0}
+.cash-closing[open]>summary{margin-bottom:18px}
+@media(max-width:900px){.workspace main .form-grid{grid-template-columns:minmax(0,1fr)}.workspace main .button-row{gap:10px}}
+@media(max-width:650px){.collections-page>.panel{padding:18px}.workspace main .booking-data th,.workspace main .booking-data td{padding:12px 10px}.workspace main .toolbar>label{max-width:100%}}
+
+.my-transactions .reference-details{max-width:280px;white-space:normal;font-size:12px}.my-transactions .report-filters{margin-top:22px}.my-transactions td:nth-child(n+3){font-variant-numeric:tabular-nums}
+
+.booking-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0;align-items:end}
+.booking-filters label{min-width:0;margin:0}.booking-reference{display:block;max-width:260px;white-space:normal;overflow-wrap:anywhere}
+.register-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:20px;font-size:14px}
+.register-details-body{padding:20px}.register-details-body dd{margin:4px 0 14px;overflow-wrap:anywhere}.register-details-body dt{color:#62718b;font-size:13px}.register-details-body h3{font-size:17px}
+@media(max-width:1000px){.booking-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.booking-filters{grid-template-columns:minmax(0,1fr)}}
+
+.monitor-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}
+.monitor-cards article{min-width:0;padding:18px;border:1px solid #dce5f3;border-radius:12px;background:#f9fbff}
+.monitor-cards article>span{display:block;color:#62718b;font-size:13px}.monitor-cards strong{display:block;font-size:23px;margin:10px 0;overflow-wrap:anywhere}.monitor-cards small{display:block;font-size:12px;line-height:1.6;color:#62718b}
+.monitor-cards meter{display:block;width:100%;height:14px;margin-bottom:8px}.monitor-sample{font-size:13px}.developer-monitor .section-head{flex-wrap:wrap;gap:12px}.developer-monitor li{margin:8px 0}.developer-monitor summary{cursor:pointer;padding:8px 0}.developer-monitor code{font-size:12px}
+@media(max-width:1100px){.monitor-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.monitor-cards{grid-template-columns:minmax(0,1fr)}}

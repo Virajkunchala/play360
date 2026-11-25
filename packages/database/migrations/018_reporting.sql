@@ -1,0 +1,4 @@
+CREATE INDEX report_operation_scope_time ON inventory_operations(organization_id,created_at);
+CREATE INDEX report_event_operation_time ON inventory_events(operation_id,event_type,created_at);
+CREATE INDEX report_event_scope_date ON inventory_events(organization_id,created_at,event_type,operation_id);
+CREATE INDEX report_membership_completion ON membership_transactions(organization_id,property_id,completed_at);

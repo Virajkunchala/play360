@@ -1,0 +1,57 @@
+# React staff console delivery harness
+
+Dashboard recent bookings: latest8 confirmed booking operations across service dates, ordered by first confirmation timestamp (creation fallback for legacy direct bookings), with current cancellation status. Exclude unconfirmed/expired holds and maintenance; retries do not create new rows. Read-only staff `/staff/bookings/recent?propertyId=<uuid>&limit=8` rechecks live property/environment scope and excludes cross-property operations. Response contains operational court/time/source/status only, no amounts or customer contacts. Refresh with calendar or manually; future/current service dates offer Show on calendar.
+
+Calendar restriction overlay: Dashboard has Show channel restrictions, unchecked by default; users check it to display the badges. Published channel-policy badges appear on affected mapped native slots without changing physical status or walk-in actions. Slot popup shows reasons, revision and a link to channel rules. District labels distinguish manual pending from staff acknowledgement (never externally verified). Dates/property/refresh replace old results; load errors must not claim no restrictions. Staff-only read endpoint `/staff/properties/:propertyId/channel-availability/calendar-restrictions?date=YYYY-MM-DD` uses canonical salesAllowed and scoped actual integration mappings. No policy, booking or allocation writes are performed by this overlay.
+
+Reports layout now separates Overview, Partner bookings, Staff activity and Goods & rentals using labelled section navigation. Overview is the default; each report retains its own filters/exports. Daily row details and calculation explanations expand on demand. Do not hide missing-value/provenance warnings or change financial definitions to simplify presentation.
+
+Calendar slot actions now open in an accessible modal dialog instead of a bottom-of-page panel. Keep native focus containment, Escape/Close dismissal, focus restoration, mobile internal scrolling and inline form errors. Disable dismissal while submitting or retaining an ambiguous booking attempt so its original retry identity is preserved. Successful booking closes the dialog and refreshes the calendar.
+
+Validation feedback requirement: shared forms display required/format/backend errors inside their form below action buttons, focus/scroll to the summary, identify invalid fields and preserve entries. Form errors clear on editing/retry. Page-level errors remain for non-form actions; quote load/refresh failures appear in the selected booking panel. Do not weaken backend minimum, permission or idempotency rules to improve feedback.
+
+Owner/manager financial dashboard and Reports are now implemented using staff-authorized reporting APIs. Display committed walk-in values, completed membership payments and provider-reported collections/refunds separately; do not label their sum settlement or cash revenue. Reports includes daily/source/resource analytics and aggregate CSV. Receptionists do not mount financial cards or Reports navigation; backend rejects their JSON/CSV requests. Read FINANCIAL_REPORTING_HARNESS.md and REPORTS_RUNBOOK.md.
+
+Latest refinement: sidebar/page label Dashboard, spacious Court/Table headers with sport subtitle, blank available cells with accessible booking targets and ordinal long dates such as 10th June 2026. Court aliases are presentation-only; actual configured resources/sports and IDs remain authoritative. Do not substitute fictional tennis/pickleball resources for the first property's catalog.
+
+Latest HTML reference: play360_stakeholder_mockup (1).html supplied by user. Recreate its compact card/table proportions, date arrows, quick actions/court status and lower booking/channel panels. Treat its hardcoded demo data and scripts as visual references only. Live summaries reflect scheduled records; multi-native contiguous allocations aggregate correctly. Integration configuration metadata is owner/manager-only and never claims live connectivity/certification. Screenshot revenue, growth percentages and fictional customer names are not copied.
+
+Latest visual direction: user supplied a reference dashboard with navy sidebar, blue primary actions, pale background, rounded white cards and time-by-resource schedule. This supersedes the original Bauhaus appearance. Preserve dynamic property/resource data, existing role checks and truthful metrics; do not copy fictional revenue/customer names or expose restricted finance. Calendar uses native durations with row spans, horizontal schedule scrolling, resource filtering and actionable shortcuts.
+
+Implementation update: first React/Vite console is built with staff catalog, calendar/walk-ins, memberships/owner decisions, rate/plan configuration, staff controls, account and read-only staff monitoring. Actual behavior/remaining UI scope is in ADMIN_UI_RUNBOOK.md. No browser service keys are used. Core scenarios have real browser tests; deployed release/cross-browser/complete administrative coverage remain later checks.
+
+Plan: same-origin React/Vite console with Bauhaus-inspired geometric visual language, restrained primary colours, readable type and accessible forms. Existing APIs are authoritative; no fake rows, hardcoded courts/prices or browser-stored credentials. Build static assets outside VPS runtime.
+
+Slices: login/session restore/CSRF refresh and assigned property selection; daily native calendar/resource selection and walk-in quote/create; membership enrolment/search/plan sale/renewal and owner decisions; owner/manager rate/plan/staff administration. APIs requiring operations service keys are not exposed by storing those keys in the browser; an eventual staff-authorized operational gateway is separate work.
+
+Use HttpOnly cookies, in-memory CSRF tokens and one origin through development proxy. STAFF_ORIGIN must match the browser origin. Rehydrate /staff/auth/me and refresh CSRF; clear state on 401/logout/property change. Clear contact/transaction data on navigation. Abort or ignore stale property fetches. Mutations are disabled while busy; retain booking reference/body after ambiguous network failure, never silently retry with a fresh identity.
+
+Receptionists see applicable quotes/current entry, not rate administration/history. Walk-in floor is enforced in UI and backend. Membership below-base request shows pending approval; never display active until completed. Owner decisions and recurring changes affect future renewals only. Owner/manager cleanup controls must be absent for receptionists. Disabled modules preserve read/cleanup views.
+
+Before UI: add staff-safe property/resource catalog (names, sports, grid and module flags, no prices/keys/contacts) because current session only contains property IDs and foundation catalog uses partner credentials. Read membership switch via effective-settings API. Use dynamic configured names/resources everywhere.
+
+Verification: UI typecheck/build; targeted API tests for catalog role projection; browser interaction checks where browser tooling available; inspect restrictive payloads/controls and errors. Never claim browser automation passed if no browser tooling ran. Backend regressions remain required for changed API behavior.
+
+No graphical revenue report is fabricated: historical finance/report backend is not provided. Operations service keys and partner tokens remain private server administration tools. Membership benefits/quotas and external notification delivery remain pending; UI must not imply they exist.
+
+
+Owner booking diagnostics: local owner BT01 quote succeeds and offline bookings are enabled. Opening another tab rotates session CSRF, making an older tab fail before domain execution. Staff guard now reports CSRF_INVALID separately from STAFF_ORIGIN_MISMATCH and genuine role/property denial. UI refreshes CSRF through the same-origin authenticated endpoint and retries the exact original body once only after explicit CSRF_INVALID; concurrent refreshes share a promise. No automatic retry for origin/permission errors, timeouts or server failures. No weakening of authentication, CSRF or live scope checks; no database migration.
+
+
+Time presentation: calendar row labels, booking cards/details, District register, operating hours and rental booking choices display 12-hour AM/PM. Time-entry controls explicitly select hour/minute/AM-PM independent of OS locale, converting to canonical HH:mm before requests. Noon is 12:00 PM, midnight 12:00 AM (closing midnight remains end of the business day). API contracts, database times, sorting/grid calculations and ordinal dates remain unchanged.
+
+Latest calendar preference: available slots are blank neutral/white cells without green fill or coloured border. Preserve accessible booking targets and hover/focus feedback. Booked blue, held amber and blocked red remain unchanged.
+
+Confirmed Playo/KheloMore calendar cards display the provided partner logo at top right. Public assets live under apps/admin/public/partner-logos; source labels and accessible booking targets remain present. Reserve right padding for logos; walk-ins, District, holds, blocks and available cells do not receive a partner logo.
+
+Walk-in confirmed booking cards now show the provided walking logo at top right, with the same reserved text padding as partner logos. Only booked staff-source cells receive it; maintenance/held/available/District cells remain excluded. Original walking logo.jpg retained; served asset is public/partner-logos/walk-in-logo.jpg.
+
+District confirmed booking cards now also show the provided District logo at top right, with reserved text padding and an accessible image label. Asset public/partner-logos/district-logo.png is copied from the supplied district logo.png. This identifies manual District source only and does not imply an API connection. Non-booked cells remain logo-free.
+
+Booking-card layout: source label stays on one line, with the time range on its own line below. Logos occupy a separate top strip so they do not narrow the text area. Court columns have sufficient minimum width with existing horizontal calendar scrolling.
+
+Latest card refinement supersedes the separate logo strip: source name and logo share one compact row, with the time range directly underneath. No reserved blank top strip. Column minimum width accommodates the full single-line source name plus logo; horizontal calendar scrolling remains contained.
+
+Dashboard refinement: remove visible breadcrumb/title, welcome sentence and duplicate date. Retain an accessible hidden Dashboard heading and the date controls. Replace large inventory summary cards with KheloMore, Playo, District and walk-in booking-count cards using provided logos. Count unique confirmed operation IDs per source across the selected property/date; exclude held/blocked cells and deduplicate multi-cell/multi-resource operations. Compact summary keeps confirmed/held/available/maintenance counts; finance remains owner/manager only. Cards follow date/property changes and remain operationally available to receptionists.
+
+UI writing rule: use simple English for staff instructions, helper text and messages. Explain what the user should do next. Avoid accounting and implementation terms where ordinary words work. Keep important differences clear: booking value versus money received, manual District checks versus automatic checks, recorded refunds versus money actually returned, and partner restrictions versus court availability. Preserve API fields, permissions and business rules.

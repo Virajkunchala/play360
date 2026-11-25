@@ -1,0 +1,6 @@
+type Props={label:string;value:string;onChange:(value:string)=>void;disabled?:boolean;required?:boolean};
+export function TimeField({label,value,onChange,disabled,required}:Props){
+ const [rawHour,rawMinute]=value.split(':'),valid=/^\d{2}:\d{2}$/.test(value),hour=valid?String(Number(rawHour)%12||12):'',minute=rawMinute??'00',period=Number(rawHour)>=12?'PM':'AM';
+ function change(h=hour||'12',m=minute,p=period){onChange(String(Number(h)%12+(p==='PM'?12:0)).padStart(2,'0')+':'+m);}
+ return <div role="group" aria-label={label}><span>{label}</span><div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1.2fr',gap:6}}><select aria-label={label+' hour'} required={required} disabled={disabled} value={hour} onChange={e=>change(e.target.value)}><option value="">Hour</option>{Array.from({length:12},(_,i)=>i+1).map(h=><option key={h} value={h}>{h}</option>)}</select><select aria-label={label+' minute'} required={required} disabled={disabled} value={minute} onChange={e=>change(undefined,e.target.value)}>{Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(m=><option key={m} value={m}>{m}</option>)}</select><select aria-label={label+' AM/PM'} disabled={disabled} value={period} onChange={e=>change(undefined,undefined,e.target.value)}><option>AM</option><option>PM</option></select></div></div>;
+}
