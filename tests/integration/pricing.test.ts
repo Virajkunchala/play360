@@ -16,7 +16,25 @@ import {WorkerService} from '../../apps/worker/src/worker.service';
 let pool:Pool,app:NestExpressApplication,base:string,owner:Record<string,string>,reception:Record<string,string>;
 const org='10000000-0000-4000-8000-000000000000',property='10000000-0000-4000-8000-000000000001',foreign='20000000-0000-4000-8000-000000000001';
 const date=new Date(Date.parse(businessToday())+86400000).toISOString().slice(0,10),ratePath='/properties/'+property+'/resources/badminton-1/rate';
-before(async()=>{const url=process.env.TEST_DATABASE_URL;if(!url||!new URL(url).pathname.startsWith('/play360_test'))throw new Error('Dedicated test database required');process.env.DATABASE_URL=url;process.env.APP_ENV='local';process.env.NODE_ENV='test';pool=createPool(readConfig());await migrate(pool);await seed(pool,'local');app=await createApplication();await app.listen(0,'127.0.0.1');base=await app.getUrl();
+before(async()=>{
+ const url=process.env.TEST_DATABASE_URL;
+ if(!url||!new URL(url).pathname.startsWith('/play360_test'))throw new Error('Dedicated test database required');
+ process.env.DATABASE_URL=url;
+ process.env.APP_ENV='local';
+ process.env.NODE_ENV='test';
+ // These cases deliberately replace or remove rates that other suites use.
+ const database='play360_test_pricing_'+randomUUID().replaceAll('-','');
+ const admin=createPool(readConfig());
+ try{await admin.query('CREATE DATABASE "'+database+'"');}finally{await admin.end();}
+ const isolated=new URL(url);
+ isolated.pathname='/'+database;
+ process.env.DATABASE_URL=isolated.toString();
+ pool=createPool(readConfig());
+ await migrate(pool);
+ await seed(pool,'local');
+ app=await createApplication();
+ await app.listen(0,'127.0.0.1');
+ base=await app.getUrl();
  async function user(isOwner:boolean){const id=randomUUID(),email=randomUUID()+'@test.invalid',password='Synthetic-password-123';await pool.query('INSERT INTO staff_users(id,organization_id,email,password_hash,owner) VALUES($1,$2,$3,$4,$5)',[id,org,email,await hashPassword(password),isOwner]);if(!isOwner)await pool.query("INSERT INTO staff_assignments(organization_id,user_id,property_id,role) VALUES($1,$2,$3,'receptionist')",[org,id,property]);const response=await request('/auth/login',{},'POST',{email,password});assert.equal(response.status,201);return{Cookie:response.headers.get('set-cookie')!.split(';')[0]!,'X-CSRF-Token':(await response.json() as any).csrfToken};}
  owner=await user(true);reception=await user(false);
 });

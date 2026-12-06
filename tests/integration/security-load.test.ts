@@ -43,6 +43,11 @@ async function request(path:string,apiKey?:string,body?:unknown){
 }
 const kmPath='/integrations/khelomore/v1/venues/'+property+'/availability?date='+date;
 const playoPath='/integrations/playo/availability?venue_id='+property+'&sport_id=badminton&date='+date;
+async function checkAvailability(path:string,apiKey:string){
+  const response=await request(path,apiKey);
+  assert.equal(response.status,200,'Availability must succeed before the load sample');
+  await response.arrayBuffer();
+}
 async function load(name:string,entries:{key:string;path:string}[],seconds:number){
   const count=100*seconds,started=performance.now(),cpu=process.cpuUsage(),rss=process.memoryUsage().rss;
   const statuses:Record<string,number>={},latencies:number[]=[],jobs:Promise<void>[]=[];
@@ -95,14 +100,16 @@ test('local API security: keys, scopes, injection, mass assignment and oversized
 });
 test('100 requests/sec single-key rate enforcement for both partners',async()=>{
   const a=await key(),b=await key(playo);
-  await request(kmPath,a.key);await request(playoPath,b.key);
+  await checkAvailability(kmPath,a.key);
+  await checkAvailability(playoPath,b.key);
   const first=await load('KheloMore 100 rps / one key',[{key:a.key,path:kmPath}],3);
   const second=await load('Playo 100 rps / one key',[{key:b.key,path:playoPath}],3);
   assert.ok((first.statuses['429']??0)>0);assert.ok((second.statuses['429']??0)>0);
 });
 test('100 requests/sec accepted-capacity samples with 10 keys',async()=>{
   const kmKeys=await Promise.all(Array.from({length:10},()=>key())),playoKeys=await Promise.all(Array.from({length:10},()=>key(playo)));
-  for(const item of [kmKeys[0]!,playoKeys[0]!])await request(item===kmKeys[0]?kmPath:playoPath,item.key);
+  await checkAvailability(kmPath,kmKeys[0]!.key);
+  await checkAvailability(playoPath,playoKeys[0]!.key);
   await load('KheloMore 100 rps / 10 keys',kmKeys.map(item=>({key:item.key,path:kmPath})),5);
   await load('Playo 100 rps / 10 keys',playoKeys.map(item=>({key:item.key,path:playoPath})),5);
   await load('Mixed partners 100 rps / 10 keys',[
