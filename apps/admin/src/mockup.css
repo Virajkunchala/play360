@@ -13,6 +13,7 @@ aside{width:230px;padding:22px 13px}.brand{font-size:27px;margin-bottom:15px}nav
 .schedule-table .slot.booked{background:#e5efff;color:#1854ad;border-left:3px solid #2267e8}
 .schedule-table .slot.held{background:#fff2d1;color:#94610d;border-left:3px solid #efbb39}
 .schedule-table .slot.blocked{background:#fee7ed;color:#ae3f59;border-left:3px solid #ef4768}
+.schedule-table .slot.membership-slot{background:#eee9fc;color:#583394;border-left:3px solid #8355c9}
 
 .schedule-table .slot.has-partner-logo{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-rows:auto auto;column-gap:6px;row-gap:3px;align-items:center;align-content:center;padding:10px}
 .schedule-table .slot .partner-logo{position:static;grid-column:2;grid-row:1;width:30px;height:30px;object-fit:contain;border-radius:5px;pointer-events:none}
@@ -76,6 +77,15 @@ aside{width:230px;padding:22px 13px}.brand{font-size:27px;margin-bottom:15px}nav
 .booking-dialog .inline-payment .muted{font-size:12px;line-height:1.45;margin:4px 0 0}
 .booking-dialog .notice{padding:10px 12px;margin-bottom:12px;font-size:13px}
 .booking-dialog .booking>button{margin:4px 8px 0 0}
+.booking-dialog .booking-items{margin-top:16px;border-top:1px solid #e2e9f4;padding-top:14px}
+.booking-dialog .booking-items>.button-row{margin-bottom:12px}
+.booking-dialog .walk-in-items summary{cursor:pointer;color:#1d5fc7;font-weight:700;margin-bottom:12px}
+.booking-dialog .walk-in-items{margin-bottom:14px}
+.booking-dialog .walk-in-item{border:1px solid #e2e9f4;border-radius:10px;padding:10px;margin:0 0 12px;min-width:0}
+.booking-dialog .walk-in-item-payment{margin:0 0 10px}
+.booking-dialog .booking-items>form{margin-top:14px}
+.booking-dialog .booking-items .quote{gap:12px;align-items:center}
+.booking-dialog .booking-items .quote strong{text-align:right}
 @media(max-width:600px){.booking-dialog .panel.booking{padding:14px}.booking-dialog-toolbar{padding:10px 14px}.booking-dialog .booking h2{font-size:19px}.booking-dialog .form-grid{grid-template-columns:1fr}}
 
 /* District register uses compact rows; management forms expand on demand. */
@@ -156,6 +166,14 @@ aside{width:230px;padding:22px 13px}.brand{font-size:27px;margin-bottom:15px}nav
 .collections-page .stats{gap:16px;margin:22px 0 30px}
 .collections-page .booking-data td:nth-child(n+3){font-variant-numeric:tabular-nums}
 .collections-page .reference-details{font-size:12px;white-space:normal;max-width:290px;margin-top:6px}
+.payment-qr{display:block;width:180px;max-width:100%;height:auto;margin-top:10px;border:1px solid var(--line,#d8e2f1);border-radius:10px;background:#fff;padding:8px}
+.qr-profiles > summary{font-size:18px;font-weight:700;cursor:pointer}
+.qr-profiles form{max-width:580px;margin-top:14px}
+.qr-profiles fieldset{min-width:0;border:0;padding:0;margin:0}
+.qr-profiles legend{font-weight:700;margin-bottom:12px}
+.qr-profiles .qr-sport-options{display:flex;flex-wrap:wrap;gap:8px 16px;margin:14px 0}
+.qr-profiles .qr-sport-options label,.qr-profiles .qr-checkbox{display:flex;align-items:center;gap:8px}
+.qr-profiles input[type="checkbox"]{width:auto;margin:0}
 .reference-details summary{cursor:pointer;color:#1963db;padding:5px 0}
 .reference-details span,.reference-details dd{overflow-wrap:anywhere;white-space:normal;margin:4px 0 10px}
 .reference-details dt{font-weight:600;color:#62718b}
@@ -178,3 +196,103 @@ aside{width:230px;padding:22px 13px}.brand{font-size:27px;margin-bottom:15px}nav
 .monitor-cards article>span{display:block;color:#62718b;font-size:13px}.monitor-cards strong{display:block;font-size:23px;margin:10px 0;overflow-wrap:anywhere}.monitor-cards small{display:block;font-size:12px;line-height:1.6;color:#62718b}
 .monitor-cards meter{display:block;width:100%;height:14px;margin-bottom:8px}.monitor-sample{font-size:13px}.developer-monitor .section-head{flex-wrap:wrap;gap:12px}.developer-monitor li{margin:8px 0}.developer-monitor summary{cursor:pointer;padding:8px 0}.developer-monitor code{font-size:12px}
 @media(max-width:1100px){.monitor-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.monitor-cards{grid-template-columns:minmax(0,1fr)}}
+
+.schedule-card {
+  min-width: 0;
+}
+.schedule-card .schedule-head {
+  padding: 12px 16px;
+  flex-wrap: wrap;
+}
+.schedule-card .schedule-head h2 {
+  font-size: 18px;
+}
+.schedule-card .schedule-scroll {
+  padding: 0 0 2px;
+}
+.schedule-card .schedule-table th,
+.schedule-card .schedule-table td {
+  min-width: 174px;
+  height: 42px;
+  padding: 3px 5px;
+}
+.schedule-card .schedule-table thead th {
+  height: 53px;
+  padding: 7px 8px;
+  font-size: 14px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.schedule-card .schedule-table thead th small {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.schedule-card .schedule-table th:first-child {
+  width: 82px;
+  min-width: 82px;
+  white-space: nowrap;
+}
+.schedule-card .schedule-table tbody th,
+.schedule-card .schedule-table .off-hours {
+  vertical-align: middle;
+  font-size: 13px;
+}
+.schedule-card .schedule-table .slot {
+  min-height: 35px;
+  padding: 3px 6px;
+  line-height: 1.2;
+}
+.schedule-card .slot.has-partner-logo {
+  grid-template-columns: minmax(0, 1fr) 20px;
+  gap: 1px 4px;
+}
+.schedule-card .slot .partner-logo {
+  width: 20px;
+  height: 20px;
+}
+.schedule-card .slot strong,
+.schedule-card .slot small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.schedule-card .slot small {
+  margin-top: 2px;
+}
+.schedule-card .channel-restriction-badges {
+  margin-top: 3px;
+}
+.dashboard-bottom > .resource-status {
+  margin-top: 0;
+}
+.quick-actions h2 {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.quick-actions > button {
+  width: auto;
+}
+.quick-actions .quick-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+}
+.quick-actions .quick-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px;
+}
+.quick-actions .quick-grid button:last-child:nth-child(odd) {
+  grid-column: auto;
+}
+.quick-actions .quick-grid .sidebar-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+@media (min-width: 1101px) {
+  .dashboard-bottom {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .9fr);
+  }
+}

@@ -92,3 +92,77 @@ test('inline payment failure rolls back stock/allocation rather than leaving a h
  const q=await(await request('/pricing/quotes',reception,'POST',{propertyId:p,entries:[{resourceId:'badminton-4',sport:'badminton',date,startTime:'20:00',endTime:'21:00'}]})).json() as any;const booking={propertyId:p,reference:'CLOSED-BOOK-'+randomUUID(),quoteId:q.id,amountMinor:10000,currency:'INR',customer:{name:'Synthetic closed till',mobile:'synthetic-mobile'},payment:{cashMinor:10000,upiMinor:0}};assert.equal((await request('/bookings',reception,'POST',booking)).status,409);assert.equal((await pool.query('SELECT count(*)::int AS count FROM inventory_operations WHERE external_reference=$1',[booking.reference])).rows[0].count,0);
  const {payment,...later}=saleInput;assert.equal((await request(goods+'/transactions',reception,'POST',later)).status,201);
 });
+test('walk-in and staged extras commit together and a stock conflict rolls back every charge',async()=>{
+ const item={id:randomUUID(),expectedVersion:0,sku:'WALKINEXTRA'+Date.now(),name:'Synthetic rental item',category:'Equipment',
+  unit:'unit',saleMinor:10000,reorderLevel:0,active:true,openingQuantity:3};
+ assert.equal((await request(goods+'/items',owner,'PUT',item)).status,200);
+ assert.equal((await request('/properties/'+p+'/equipment/rates',owner,'PUT',{
+  itemId:item.id,sport:'badminton',hourlyMinor:2000,enabled:true,expectedVersion:0,
+ })).status,200);
+ const quote=await request('/pricing/quotes',manager,'POST',{
+  propertyId:p,entries:[{resourceId:'badminton-4',sport:'badminton',date,startTime:'22:00',endTime:'23:00'}],
+ });
+ assert.equal(quote.status,201);
+ const q=await quote.json() as any;
+ const paymentFor=(amount:number)=>({cashMinor:amount,upiMinor:0});
+ const sale={kind:'sale',itemId:item.id,quantity:2,expectedVersion:1,unitMinor:10000,payment:paymentFor(20000)};
+ const rental={kind:'rental',itemId:item.id,quantity:1,expectedVersion:1,payment:paymentFor(2000)};
+ const input={propertyId:p,reference:'EXTRAS-'+randomUUID(),quoteId:q.id,amountMinor:q.totalMinor,currency:'INR',
+  customer:{name:'Synthetic walk-in',mobile:'synthetic-mobile'},payment:paymentFor(q.totalMinor),items:[sale,rental]};
+ const receiptCount=Number((await pool.query('SELECT count(*) AS n FROM collection_receipts')).rows[0].n);
+ const conflict=await request('/bookings',manager,'POST',{...input,items:[sale,{...rental,quantity:2}]});
+ assert.equal(conflict.status,409);
+ assert.equal((await conflict.json() as any).error.code,'GOODS_INSUFFICIENT_STOCK');
+ assert.equal((await pool.query('SELECT id FROM inventory_operations WHERE external_reference=$1',[input.reference])).rowCount,0);
+ assert.deepEqual((await pool.query('SELECT available,rental_out FROM goods_items WHERE id=$1',[item.id])).rows[0],{available:3,rental_out:0});
+ assert.equal(Number((await pool.query('SELECT count(*) AS n FROM collection_receipts')).rows[0].n),receiptCount);
+ const attempts=await Promise.all([request('/bookings',manager,'POST',input),request('/bookings',manager,'POST',input)]);
+ assert.ok(attempts.every(response=>response.status===201));
+ const results=await Promise.all(attempts.map(response=>response.json() as Promise<any>));
+ assert.equal(results[0].bookingId,results[1].bookingId);
+ assert.equal((await pool.query('SELECT operation_id FROM equipment_rentals WHERE item_id=$1',[item.id])).rows[0].operation_id,results[0].bookingId);
+ assert.equal((await pool.query("SELECT id FROM goods_transactions WHERE item_id=$1 AND kind='sale'",[item.id])).rowCount,1);
+ assert.deepEqual((await pool.query('SELECT available,rental_out FROM goods_items WHERE id=$1',[item.id])).rows[0],{available:0,rental_out:1});
+ assert.equal(Number((await pool.query('SELECT count(*) AS n FROM collection_receipts')).rows[0].n),receiptCount+3);
+});
+test('QR uploads stay scoped and collections enforce the booking sport or General QR',async()=>{
+ const route='/properties/'+p+'/payment-qr-profiles';
+ const image=Buffer.alloc(100000);
+ image.set([255,216,255]);
+ const body={name:'Synthetic upload test',imageData:'data:image/jpeg;base64,'+image.toString('base64'),sportKeys:['badminton'],generalDefault:false,enabled:true,expectedVersion:0};
+ assert.equal((await request(route,reception,'PUT',body)).status,403);
+ assert.equal((await request('/properties/'+foreign+'/payment-qr-profiles',owner,'PUT',body)).status,404);
+ assert.equal((await request(root+'/settings',owner,'PUT',body)).status,413);
+ assert.equal((await request(route,owner,'PUT',{...body,imageData:'data:image/jpeg;base64,AAAA'})).status,422);
+ const saved=await request(route,manager,'PUT',body);
+ assert.equal(saved.status,200);
+ const profile=await saved.json() as {id:string;version:number;imageData:string};
+ assert.equal(profile.imageData,body.imageData);
+ const staff=await(await request(route,reception)).json() as {manage:boolean;profiles:{id:string}[]};
+ assert.equal(staff.manage,false);
+ assert.ok(staff.profiles.some(row=>row.id===profile.id));
+ const target=await sale();
+ const receiptBody=payment(target,{cashMinor:0,upiMinor:10000});
+ const missing=await request(root+'/receipts',manager,'POST',receiptBody);
+ assert.equal(missing.status,422);
+ assert.equal((await missing.json() as any).error.code,'UPI_QR_NOT_CONFIGURED');
+ const generalResponse=await request(route,owner,'PUT',{...body,name:'General QR',sportKeys:['cricket','snooker','table_tennis'],generalDefault:true});
+ assert.equal(generalResponse.status,200);
+ const general=await generalResponse.json() as {id:string};
+ assert.equal((await request(root+'/receipts',manager,'POST',{...receiptBody,upiQrProfileId:profile.id})).status,422);
+ const collected=await request(root+'/receipts',manager,'POST',{...receiptBody,upiQrProfileId:general.id});
+ assert.equal(collected.status,201);
+ const receipt=await collected.json() as {id:string};
+ assert.equal((await pool.query('SELECT upi_qr_profile_id FROM collection_receipts WHERE id=$1',[receipt.id])).rows[0].upi_qr_profile_id,general.id);
+ assert.equal((await request(root+'/receipts',owner,'POST',payment(target,{direction:'reversal',originalId:receipt.id,cashMinor:0,upiMinor:10000,reason:'Synthetic correction'}))).status,201);
+ const quoteResponse=await request('/pricing/quotes',manager,'POST',{propertyId:p,entries:[{resourceId:'badminton-4',sport:'badminton',date,startTime:'21:00',endTime:'22:00'}]});
+ assert.equal(quoteResponse.status,201);
+ const quote=await quoteResponse.json() as {id:string;totalMinor:number};
+ const booking=await request('/bookings',manager,'POST',{propertyId:p,reference:'QR-LATER-'+randomUUID(),quoteId:quote.id,amountMinor:quote.totalMinor,currency:'INR',customer:{name:'Synthetic walk-in',mobile:'synthetic'}});
+ assert.equal(booking.status,201);
+ const {bookingId}=await booking.json() as {bookingId:string};
+ assert.deepEqual((await state(manager)).charges.find((charge:any)=>charge.id===bookingId)?.sports,['badminton']);
+ const walkIn=payment({id:bookingId,kind:'walk_in'},{cashMinor:0,upiMinor:quote.totalMinor});
+ assert.equal((await request(root+'/receipts',manager,'POST',{...walkIn,upiQrProfileId:general.id})).status,422);
+ assert.equal((await request(root+'/receipts',manager,'POST',{...walkIn,upiQrProfileId:profile.id})).status,201);
+});

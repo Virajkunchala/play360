@@ -1,5 +1,9 @@
 # Instruction map
 
+Timed Snooker walk-ins use the staff Bookings controller, shared inventory backend and walk-in payment ledger. The dashboard controls and setup are described in [Snooker sessions](SNOOKER_SESSIONS_HARNESS.md).
+
+Staff reservations by membership type, slot release and the District checklist are described in the [Membership bookings plan](MEMBERSHIP_BOOKING_PLAN.md).
+
 Collections module added under Finance and the staff Collections screen. Read [PAYMENTS_HARNESS.md](PAYMENTS_HARNESS.md), [implementation plan](PAYMENTS_IMPLEMENTATION_PLAN.md) and [runbook](PAYMENTS_RUNBOOK.md). Property/environment tracking is opt-in via owner/manager; activation windows prevent guessed legacy balances. Cash/UPI/split receipts, outstanding/refund due, explicit bounded refunds/corrections, per-staff totals, daily cash closing/handover and manual UPI statement review are implemented locally. New membership requests require full payment split atomically when enabled. No automatic bank verification, expenses, automatic float carry-forward or marketplace payment recollection.
 
 Read root AGENTS.md first. Scoped AGENTS.md files apply to their directory and descendants; parent rules still apply. These are planned directories containing instructions, not implemented modules. Move instructions with a module if its location changes.

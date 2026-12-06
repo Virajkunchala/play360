@@ -1,0 +1,13 @@
+.snooker-panel { margin-bottom: 1rem; }
+.snooker-panel .section-head { margin-bottom: .75rem; }
+.snooker-panel h2 { margin: 0; }
+.snooker-controls, .snooker-time, .snooker-buttons { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.snooker-controls { align-items: end; }
+.snooker-controls label { min-width: min(15rem, 100%); }
+.snooker-time { padding: .65rem 0; }
+.snooker-countdown { font-variant-numeric: tabular-nums; }
+.snooker-buttons { margin-top: .75rem; }
+.snooker-status { padding: .35rem .65rem; background: #e4f6ec; color: #105b3a; border-radius: .5rem; font-weight: 600; }
+.snooker-status.time-up { background: #fff0ce; color: #754a1a; }
+.snooker-panel form { max-width: 36rem; margin-top: .75rem; }
+.schedule-table .slot.timed-play { background: #e4f6ec; color: #105b3a; border-color: #30a778; }

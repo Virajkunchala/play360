@@ -105,6 +105,10 @@ Play360 stores mappings, operation receipts, audit and integration state; local 
 
 Periodic imports alone do not make two independently writable inventories safe. The initial release implements managed mode and the connector interface; an actual external connector is a separately estimated phase once a target property's API is available. If the first property needs external mode, revise the critical path before implementation.
 
+### Timed snooker walk-ins
+
+Staff can start a timed session on a configured snooker or pool table when play begins. The minimum charge covers 60 minutes from that start. Each staff-approved extension adds 30 minutes at half the hourly rate recorded at the start. Start and extension must fit the table’s operating hours and respect inventory already booked, held or blocked. End play releases the table and finalizes the walk-in charge. Advance bookings continue to use the configured calendar grid.
+
 ## 5. Optional membership module
 
 ### Pricing clarification for the initial property

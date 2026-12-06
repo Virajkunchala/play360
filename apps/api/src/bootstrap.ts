@@ -23,7 +23,12 @@ export async function createApplication(): Promise<NestExpressApplication> {
     response.setHeader('Referrer-Policy','no-referrer');
     next();
   });
-  app.use(json({ limit: '64kb' }));
+  const standardJson = json({limit:'64kb'});
+  const qrUploadJson = json({limit:'700kb'});
+  app.use((request:Request,response:Response,next:NextFunction)=>{
+    const isQrUpload=request.method==='PUT'&&/^\/staff\/properties\/[0-9a-f-]{36}\/payment-qr-profiles\/?$/i.test(request.path);
+    (isQrUpload?qrUploadJson:standardJson)(request,response,next);
+  });
   app.use(staticFiles(resolve('dist/admin'),{index:'index.html',dotfiles:'deny'}));
   app.useGlobalFilters(new HttpErrorFilter());
   app.enableShutdownHooks();

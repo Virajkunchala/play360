@@ -1,6 +1,6 @@
 # Courts and operating hours
 
-Read OPERATING_HOURS_HARNESS.md. Apply migration 021, build npm run build:all and restart the API. Open Courts & hours as owner or assigned-property manager. Receptionists cannot administer these endpoints.
+Read OPERATING_HOURS_HARNESS.md and [Sport and court setup](COURT_CATALOG_HARNESS.md). Apply migrations, run `npm run build:all` and restart the API. Open Courts as owner or assigned-property manager. Receptionists cannot administer these endpoints.
 
 ## Delivery plan and implemented behavior
 

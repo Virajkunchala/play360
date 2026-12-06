@@ -34,7 +34,9 @@ export class GoodsService{
   if(!old){if(input.openingQuantity)this.enabled(setting);await this.insertItem(db,s,p,input);}else await db.query('UPDATE goods_items SET name=$5,category=$6,unit=$7,sale_minor=$8,reorder_level=$9,active=$10,version=version+1 WHERE organization_id=$1 AND property_id=$2 AND environment=$3 AND id=$4',[...this.args(s,p),input.id,input.name,input.category,input.unit,input.saleMinor,input.reorderLevel,input.active]);
   await this.audit(db,s,p,'goods.item.saved');return{id:input.id,version:input.expectedVersion+1};
  },8000);}
- async command(s:StaffScope,p:string,input:GoodsCommand){validDate(input.businessDate);if(input.businessDate>businessToday())throw new UnprocessableEntityException('GOODS_FUTURE_DATE');return transaction(this.pool,async db=>{
+ async command(s:StaffScope,p:string,input:GoodsCommand){return transaction(this.pool,db=>this.recordTransaction(db,s,p,input),8000);}
+ protected async recordTransaction(db:PoolClient,s:StaffScope,p:string,input:GoodsCommand){
+  validDate(input.businessDate);if(input.businessDate>businessToday())throw new UnprocessableEntityException('GOODS_FUTURE_DATE');
   const setting=await this.access(db,s,p,input.kind!=='sale'),fingerprint=hash(input);
   const old=(await db.query('SELECT request_hash,response FROM goods_transactions WHERE organization_id=$1 AND property_id=$2 AND environment=$3 AND reference=$4',[...this.args(s,p),input.reference])).rows[0];if(old){if(old.request_hash!==fingerprint)throw new ConflictException('GOODS_REFERENCE_CONFLICT');return{...old.response,replay:true};}
   this.enabled(setting);if(!setting.manage&&input.businessDate!==businessToday())throw new ForbiddenException();
@@ -47,7 +49,7 @@ export class GoodsService{
   await db.query(`INSERT INTO goods_transactions(id,organization_id,property_id,environment,reference,kind,item_id,quantity,stock_delta,unit_minor,total_minor,business_date,supplier,invoice,reason,item_snapshot,request_hash,response,actor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,[id,...this.args(s,p),input.reference,input.kind,item.id,input.quantity,delta,input.unitMinor,total,input.businessDate,input.kind==='purchase'?input.supplier:'',input.kind==='purchase'?input.invoice:'',input.reason,this.snapshot(item),fingerprint,response,s.userId]);
   if(input.kind==='sale')await collectInline(db,s,p,'goods_sale',id,total,input.payment);
   await this.audit(db,s,p,'goods.'+input.kind+'.recorded');return{...response,replay:false};
- },8000);}
+ }
  async myTransactions(s:StaffScope,p:string,from:string,to:string){
   validDate(from);validDate(to);if(from>to||(Date.parse(to)-Date.parse(from))/86400000>365)throw new UnprocessableEntityException('INVALID_DATE_RANGE');
   return transaction(this.pool,async db=>{await this.access(db,s,p);const rows=(await db.query(`WITH entries AS (

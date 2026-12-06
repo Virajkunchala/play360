@@ -54,10 +54,11 @@ test('live and migrated database readiness endpoints are reachable', async () =>
   assert.deepEqual(await response.json(), { status: 'ready' });
 });
 test('migration/seed replay preserves configuration and does not duplicate resources', async () => {
+  const migrations = await pool.query('SELECT name,checksum FROM schema_migrations ORDER BY name');
   await migrate(pool);
   await seed(pool, 'local');
   assert.equal((await pool.query('SELECT * FROM resources')).rowCount, 19);
-  assert.equal((await pool.query('SELECT * FROM schema_migrations')).rowCount, 29);
+  assert.deepEqual((await pool.query('SELECT name,checksum FROM schema_migrations ORDER BY name')).rows, migrations.rows);
 });
 test('missing, malformed and wrong-secret keys are rejected without credential leakage', async () => {
   for (const supplied of [undefined, 'bad-key', key.key.slice(0, -1) + (key.key.endsWith('A') ? 'B' : 'A')]) {

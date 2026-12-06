@@ -10,6 +10,7 @@ import {seed} from '../../packages/database/src/seed';
 import {hashPassword} from '../../packages/database/src/staff-password';
 import {createApplication} from '../../apps/api/src/bootstrap';
 import {ManagedInventoryBackend} from '../../apps/api/src/inventory/managed-inventory';
+import {KheloMoreService} from '../../apps/api/src/integrations/khelomore/khelomore.service';
 import {businessToday} from '../../apps/api/src/inventory/slot-grid';
 const org='10000000-0000-4000-8000-000000000000',p=randomUUID(),integration='10000000-0000-4000-8000-000000000010',foreign='20000000-0000-4000-8000-000000000001';
 let pool:Pool,app:NestExpressApplication,base:string,owner:Record<string,string>,reception:Record<string,string>,manager:Record<string,string>,engine:ManagedInventoryBackend;
@@ -63,4 +64,43 @@ test('audit failure rolls config, active status and schedules back together',asy
 test('partner booking racing an incompatible hours update cannot create inconsistent allocation',async()=>{
  const ref=randomUUID();const outcomes=await Promise.allSettled([request(path,owner,'PUT',{...change(5,['c']),openingTime:'08:00'}),engine.createBooking({scope,externalReference:ref,slots:[{propertyId:p,resourceId:'c',date,startTime:'06:00',endTime:'07:00'}]})]);
  const edit=outcomes[0];assert.equal(edit.status,'fulfilled');if(edit.status==='fulfilled'&&edit.value.status===200)assert.equal(outcomes[1].status,'rejected');else{assert.equal(edit.status==='fulfilled'&&edit.value.status,409);assert.equal(outcomes[1].status,'fulfilled');await engine.cancelBooking(scope,ref);}
+});
+test('a property can add a sport and book a new court while preserving partner court IDs',async()=>{
+ const sport='pickleball';
+ const body={sport,code:'PB-1',openingTime:'06:00',closingTime:'09:00',slotMinutes:60};
+ const partner=app.get(KheloMoreService);
+ const original=(await partner.discovery(scope)).venues[0]!.courts.map(court=>court.court_id);
+ assert.ok((await read()).sports.includes('badminton'));
+ assert.equal((await request(path+'/courts',owner,'POST',body)).status,404);
+ assert.equal((await request(path+'/sports',reception,'POST',{sport})).status,403);
+ assert.equal((await request('/properties/'+foreign+'/schedules/sports',owner,'POST',{sport})).status,404);
+ assert.equal((await request(path+'/sports',owner,'POST',{sport})).status,201);
+ assert.ok((await read()).sports.includes(sport));
+ assert.equal((await request(path+'/courts',manager,'POST',body)).status,403);
+ assert.equal((await request(path+'/courts',owner,'POST',{...body,slotMinutes:70})).status,422);
+ const response=await request(path+'/courts',owner,'POST',body);
+ assert.equal(response.status,201);
+ const {id,code}=await response.json() as {id:string;code:string};
+ assert.equal(code,'PB-1');
+ assert.equal((await request(path+'/courts',owner,'POST',{...body,code:'pb-1'})).status,409);
+ const catalog=await read();
+ assert.deepEqual(catalog.resources.find((r:any)=>r.id===id)?.sports,[sport]);
+ assert.equal(catalog.partnerMappings.some((mapping:any)=>mapping.resourceId===id),false);
+ assert.deepEqual((await partner.discovery(scope)).venues[0]!.courts.map(court=>court.court_id),original);
+
+ const quoteBody={propertyId:p,entries:[{resourceId:id,sport,date,startTime:'06:00',endTime:'07:00'}]};
+ assert.equal((await request('/pricing/quotes',reception,'POST',quoteBody)).status,409);
+ assert.equal((await request('/properties/'+p+'/sports/'+sport+'/rate',owner,'PUT',{expectedVersion:0,weekdayMinor:50000,weekendMinor:60000})).status,200);
+ const quoteResponse=await request('/pricing/quotes',reception,'POST',quoteBody);
+ assert.equal(quoteResponse.status,201);
+ const quote=await quoteResponse.json() as {id:string;totalMinor:number};
+ const booking=await request('/bookings',reception,'POST',{propertyId:p,reference:'COURT-'+randomUUID(),quoteId:quote.id,amountMinor:quote.totalMinor,currency:'INR',customer:{name:'Synthetic customer',mobile:'synthetic'}});
+ assert.equal(booking.status,201);
+ const cells=await engine.availability(scope,p,date);
+ assert.equal(cells.find(cell=>cell.resourceId===id&&cell.startTime==='06:00')?.status,'booked');
+
+ await pool.query('INSERT INTO partner_resource_mappings(organization_id,integration_id,property_id,external_venue_id,external_resource_id,resource_id) VALUES($1,$2,$3::uuid,$3::text,$4,$5)',[org,integration,p,'partner-pb-one',id]);
+ assert.equal((await request(path+'/label',owner,'PUT',{resourceId:id,code:'PB-NEW',expectedCode:code})).status,200);
+ assert.ok((await read()).partnerMappings.some((mapping:any)=>mapping.resourceId===id&&mapping.courtId==='partner-pb-one'));
+ assert.deepEqual((await partner.discovery(scope)).venues[0]!.courts.map(court=>court.court_id),[...original,'partner-pb-one']);
 });

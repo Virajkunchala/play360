@@ -1,5 +1,15 @@
 # Decision record
 
+## Membership reservations by type
+
+Staff reserve a physical calendar slot for a configured membership plan and can add a private note. Store an audited membership reservation alongside a normal inventory block. The shared allocation excludes other bookings without creating a payment or member-level entitlement. District updates remain manual. See [Membership bookings](MEMBERSHIP_BOOKING_PLAN.md).
+
+Same-day bulk reservations use one existing inventory block for the exact selected ranges. Save all ranges together, report conflicting ranges to staff, and keep the gaps free. Release and District acknowledgement apply to the full batch after staff review its slot list.
+
+## 2026-12-05 Timed snooker walk-ins
+
+Start a one-hour session at the point of table handover. Add 30 minutes at half the original hourly rate only when staff extend. Block intersecting native cells in the shared inventory and keep overdue play visible until staff end it. Finalize the charge and optional collection atomically at End play. See [Snooker sessions](SNOOKER_SESSIONS_HARNESS.md).
+
 ## 2026-10-12: Financial/booking reporting
 
 Report readonly repeatable snapshots with live owner/manager authorization and property reporting entitlement. Recognize financial facts by IST event dates, completed memberships by approval/completion; exclude pending/rejected activation payments and unconfirmed hold collections. Display walk-in booked/cancellation values separately from membership payments and marketplace-reported collections/refunds; do not infer settlement/cash/refund results. Exclude multi-property totals instead of splitting. CSV is aggregate-only exact decimal formatting. Utilization is current allocations/generated native capacity, not a historical as-of view. No financial mutation or external exports are triggered.
@@ -198,3 +208,6 @@ User confirmed host-wide infrastructure metrics must be restricted to explicitly
 ## Direct staff creation without email - 25 November 2026
 
 For a small property team without configured invitation delivery, the Staff UI uses the existing authenticated `POST /staff/users` provisioning endpoint. It requires a twice-entered 12–128-character temporary password; the browser clears it after success and the API hashes it, atomically creates the property assignment and writes its audit event. Owners can create managers/receptionists, while managers remain limited server-side to receptionists at their managed property. Additional owners remain outside ordinary UI lifecycle, and Operator is not yet represented in the persisted staff-role model; neither is falsely offered by the UI.
+## Booking item shortcut - 26 November 2026
+
+Use an in-dialog single-item sale/rental flow instead of redirecting staff to Stock & goods and losing booking context. Display every active property item; do not infer recommendations from the selected sport. Existing APIs remain the policy authority: sale is current-business-date stock activity, rental requires the current configured rate and compatible confirmed booking. Keep stock purchases/imports/rate configuration, rentals register/returns and any future multi-line cart on their existing/dedicated screens.

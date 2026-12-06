@@ -37,11 +37,13 @@ import {MembershipController} from './memberships/membership.controller';
 import {StaffOperationsController} from './operations/staff-operations.controller';
 import {ReportingService} from './finance/reporting.service';
 import {ReportingController} from './finance/reporting.controller';
+import {PaymentQrService} from './finance/payment-qr.service';
+import {PaymentQrController} from './finance/payment-qr.controller';
 
 @Module({
   imports: [DatabaseModule, IdentityModule],
-  providers: [DeveloperMonitorService,CollectionsService,ChannelAvailabilityService,GoodsReportingService,RentalsService,GoodsService,SchedulesService,CatalogService, ProviderRegistry, ManagedInventoryBackend, InventoryBackendRegistry, KheloMoreService, KheloMoreGuard, PlayoService,OperationsService,OperationsGuard,PricingService,MembershipService,ReportingService],
-  controllers: [DeveloperMonitorController,CollectionsController,ChannelAvailabilityController,GoodsReportingController,RentalsController,GoodsController,SchedulesController,HealthController, FoundationController, KheloMoreController, PlayoController,OperationsController,PricingController,StaffBookingsController,MembershipController,StaffOperationsController,ReportingController],
+  providers: [DeveloperMonitorService,CollectionsService,PaymentQrService,ChannelAvailabilityService,GoodsReportingService,RentalsService,GoodsService,SchedulesService,CatalogService, ProviderRegistry, ManagedInventoryBackend, InventoryBackendRegistry, KheloMoreService, KheloMoreGuard, PlayoService,OperationsService,OperationsGuard,PricingService,MembershipService,ReportingService],
+  controllers: [DeveloperMonitorController,CollectionsController,PaymentQrController,ChannelAvailabilityController,GoodsReportingController,RentalsController,GoodsController,SchedulesController,HealthController, FoundationController, KheloMoreController, PlayoController,OperationsController,PricingController,StaffBookingsController,MembershipController,StaffOperationsController,ReportingController],
 })
 export class AppModule {}
 

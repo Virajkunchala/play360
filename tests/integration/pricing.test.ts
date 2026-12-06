@@ -23,6 +23,24 @@ before(async()=>{const url=process.env.TEST_DATABASE_URL;if(!url||!new URL(url).
 after(async()=>{await app?.close();await pool?.end();});
 function request(path:string,headers=owner,method='GET',body?:unknown){return fetch(base+'/staff'+path,{method,headers:{Origin:'http://127.0.0.1:3000','Content-Type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})});}
 function quote(resource='badminton-1',start='06:00',end='08:00'){return{propertyId:property,entries:[{resourceId:resource,sport:'badminton',date,startTime:start,endTime:end}]};}
+test('invalid walk-in fields are reported without creating a booking',async()=>{
+ const reference='INVALID-WALKIN-'+randomUUID();
+ const input={propertyId:property,reference,quoteId:randomUUID(),amountMinor:70000,currency:'INR',
+  customer:{name:'Synthetic customer',mobile:'synthetic-contact'}};
+ const cases=[
+  [{...input,customer:{...input.customer,mobile:'1234'}},'WALK_IN_MOBILE_INVALID'],
+  [{...input,customer:{...input.customer,mobile:'1234'},payment:{cashMinor:70000,upiMinor:0}},'WALK_IN_MOBILE_INVALID'],
+  [{...input,customer:{...input.customer,name:''}},'WALK_IN_NAME_INVALID'],
+  [{...input,payment:{cashMinor:-1,upiMinor:70000}},'WALK_IN_PAYMENT_INVALID'],
+  [{...input,amountMinor:-1},'WALK_IN_CHARGE_INVALID'],
+ ] as const;
+ for(const [body,code] of cases){
+  const response=await request('/bookings',reception,'POST',body);
+  assert.equal(response.status,400);
+  assert.equal((await response.json() as any).error.code,code);
+ }
+ assert.equal((await pool.query('SELECT 1 FROM inventory_operations WHERE external_reference=$1',[reference])).rowCount,0);
+});
 test('scoped administration, amount validation and concurrent version edits',async()=>{
  const catalog=await(await request('/properties',reception)).json() as any;assert.ok(catalog.properties.every((p:any)=>!Object.hasOwn(p,'integrations')));
  assert.equal((await request('/operations/status?propertyId='+property,reception)).status,403);

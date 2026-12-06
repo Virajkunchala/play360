@@ -7,4 +7,6 @@ dist/
 .npm-cache/
 coverage/
 *.log
+/Badminton QR.jpeg
+/snooker QR.jpeg
 

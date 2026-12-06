@@ -4,6 +4,8 @@ Dashboard recent bookings: latest8 confirmed booking operations across service d
 
 Booking error refinement: client distinguishes missing sport price, expired/changed quote, occupied slot and grid migration instead of one generic conflict. Refresh quote preserves current customer entry and does not silently change charged amount. Known rejected quote/validation requests unlock the form; ambiguous network failures retain original reference/body for safe replay. New Booking respects the selected resource filter and is disabled if no displayed resource has a free slot. Missing TT/Snooker/Cricket prices must be configured by owner/manager; no minimums are guessed.
 
+Walk-in request validation identifies rejected name, mobile, charge, payment and quote fields without returning the submitted values. The popup shows the reason where staff can correct it and retry.
+
 Apply migration 014 and restart the API. Authenticate using STAFF_AUTH_RUNBOOK.md; requests use the staff cookie, exact configured Origin and X-CSRF-Token. Owner, assigned manager and receptionist can create walk-ins without approval. Offline bookings must be enabled.
 
 Apply all migrations including 015, which scopes staff retry references by environment as well as organization/property. Migrations 014/015 were applied to the configured development database.

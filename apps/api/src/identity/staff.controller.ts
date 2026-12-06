@@ -24,6 +24,10 @@ function parse<T>(schema:z.ZodType<T>,body:unknown):T{const result=schema.safePa
 export class StaffController{
  constructor(private service:StaffService,private management:StaffManagementService,private lifecycle:StaffLifecycleService,private recovery:StaffRecoveryService){}
  @Get('properties')@UseGuards(StaffGuard)catalog(@Req()req:StaffRequest){return this.lifecycle.catalog(req.staff);}
+ @Get('super-admin/access')@UseGuards(StaffGuard)superAccess(@Req()req:StaffRequest){return this.service.superAccess(req.staff);}
+ @Get('super-admin/users')@UseGuards(StaffGuard)superUsers(@Req()req:StaffRequest){return this.service.superUsers(req.staff);}
+ @Post('super-admin/users')@UseGuards(StaffGuard)superCreate(@Req()req:StaffRequest,@Body()body:unknown){const p=parse(z.object({email:z.email().max(254).transform(x=>x.toLowerCase()),password:z.string().min(12).max(128),role:z.enum(['owner','manager','receptionist']),propertyId:z.uuid().optional()}).strict(),body);return this.service.superCreate(req.staff,p);}
+ @Put('super-admin/users/:id')@UseGuards(StaffGuard)superUpdate(@Req()req:StaffRequest,@Param('id')id:string,@Body()body:unknown){const p=parse(z.object({password:z.string().min(12).max(128).optional(),active:z.boolean().optional()}).strict().refine(v=>v.password!==undefined||v.active!==undefined),body);return this.service.superUpdate(req.staff,parse(z.uuid(),id),p);}
  @Post('invitations')@UseGuards(StaffGuard)invite(@Req()req:StaffRequest,@Body()body:unknown){return this.recovery.issue(req.staff,parse(z.object({email:z.email().max(254).transform(x=>x.toLowerCase()),propertyId:z.uuid(),role:z.enum(['manager','receptionist'])}).strict(),body));}
  @Post('users/:id/password-reset')@UseGuards(StaffGuard)resetIssue(@Req()req:StaffRequest,@Param('id')id:string){return this.recovery.issue(req.staff,{targetId:parse(z.uuid(),id)});}
  @Post('invitations/accept')accept(@Req()req:Request,@Body()body:unknown){origin(req);const p=parse(z.object({token:z.string().regex(/^[A-Za-z0-9_-]{43}$/),password:z.string().min(12).max(128)}).strict(),body);return this.recovery.redeem(p.token,p.password,'invite');}
