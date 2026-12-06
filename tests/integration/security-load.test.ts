@@ -42,7 +42,7 @@ async function request(path:string,apiKey?:string,body?:unknown){
     ...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(12000)});
 }
 const kmPath='/integrations/khelomore/v1/venues/'+property+'/availability?date='+date;
-const playoPath='/integrations/playo/availability?venue_id='+property+'&sport_id=badminton&date='+date;
+const playoPath='/integrations/playo/v1/availability?venue_id='+property+'&sport_id=badminton&date='+date;
 async function checkAvailability(path:string,apiKey:string){
   const response=await request(path,apiKey);
   assert.equal(response.status,200,'Availability must succeed before the load sample');

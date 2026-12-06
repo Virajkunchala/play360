@@ -8,7 +8,7 @@ import {PlayoFilter} from './integrations/playo/playo.filter';
 export class HttpErrorFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const request=host.switchToHttp().getRequest<{url:string}>();
-    if(request.url.startsWith('/integrations/playo/')){new PlayoFilter().catch(exception,host);return;}
+    if(request.url.startsWith('/integrations/playo/v1/')){new PlayoFilter().catch(exception,host);return;}
     if(request.url.startsWith('/integrations/khelomore/')){new KheloMoreFilter().catch(exception,host);return;}
     const response = host.switchToHttp().getResponse<Response>();
     if (exception instanceof InventoryError) {

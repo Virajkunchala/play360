@@ -16,6 +16,7 @@ const org='10000000-0000-4000-8000-000000000000',integration='10000000-0000-4000
 const kmIntegration='10000000-0000-4000-8000-000000000010';
 const date=new Date(Date.parse(businessToday())+4*86400000).toISOString().slice(0,10);
 const permissions=['inventory:read','inventory:write','catalog:read','integration:inspect'];
+const playoPath='/integrations/playo/v1';
 let pool:Pool,app:NestExpressApplication,base:string,key:string,directKey:string,kmKey:string;
 let numeric=100000;
 const mutationLatency:number[]=[];
@@ -33,7 +34,7 @@ beforeEach(async()=>{
 after(async()=>{if(app)await app.close();if(pool)await pool.end();});
 async function call(path:string,body?:unknown,apiKey=key){
   const at=performance.now();
-  const response=await fetch(base+'/integrations/playo'+path,{method:body===undefined?'GET':'POST',headers:{'X-API-Key':apiKey,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const response=await fetch(base+playoPath+path,{method:body===undefined?'GET':'POST',headers:{'X-API-Key':apiKey,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(body!==undefined&&response.ok)mutationLatency.push(performance.now()-at);
   return response;
 }
@@ -52,6 +53,13 @@ async function availability(sport='badminton',venue=property,apiKey=key){
   return success(await call('/availability?venue_id='+venue+'&sport_id='+sport+'&date='+date,undefined,apiKey));
 }
 const cancelOrder=(orderIds:string[],apiKey=key)=>call('/order/cancel',{orderIds},apiKey);
+test('Playo availability requires the v1 URL and a valid API key',async()=>{
+  const query='/availability?venue_id='+property+'&sport_id=badminton&date='+date;
+  await failure(await fetch(base+playoPath+query),401,'UNAUTHORIZED');
+  await success(await call(query));
+  const unversioned=await fetch(base+'/integrations/playo'+query,{headers:{'X-API-Key':key}});
+  assert.equal(unversioned.status,404);
+});
 test('availability uses mapped sport/courts, full native grid and boolean availability',async()=>{
   const grid=await availability();assert.equal(grid.courts.length,4);assert.equal(grid.courts[0].slots.length,17);
   assert.ok(grid.courts.every((court:any)=>court.slots.every((slot:any)=>typeof slot.available==='boolean'&&slot.ticketsAvailable===0&&/^\d{2}:\d{2}:00$/.test(slot.startTime))));
@@ -109,7 +117,7 @@ test('flow, precision, unsafe numeric IDs, seconds and ticketing are validated',
   await failure(await call('/order/create',order([entry('snooker-8','23:00:00','01:00:00')])),422,'INVALID_SLOT');
   const valid=await success(await call('/order/create',order([entry('snooker-8','23:00:00','00:00:00')])));
   await success(await cancelOrder(valid.orderIds.map((item:any)=>item.externalOrderId)));
-  const malformed=await fetch(base+'/integrations/playo/order/create',{method:'POST',headers:{'X-API-Key':key,'Content-Type':'application/json'},body:'{'});
+  const malformed=await fetch(base+playoPath+'/order/create',{method:'POST',headers:{'X-API-Key':key,'Content-Type':'application/json'},body:'{'});
   await failure(malformed,400,'BAD_REQUEST');
 });
 test('reservation conflict rolls back free entry, identity and financial metadata',async()=>{
@@ -211,7 +219,7 @@ test('client disconnect recovers original order IDs; a SQL timeout rolls back id
   const holder=await pool.connect();await holder.query('BEGIN');
   await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['cell-day:'+org+':'+dayKey(target)]);
   const abort=new AbortController();
-  const pending=fetch(base+'/integrations/playo/order/create',{method:'POST',headers:{'X-API-Key':key,'Content-Type':'application/json'},body:JSON.stringify(input),signal:abort.signal});
+  const pending=fetch(base+playoPath+'/order/create',{method:'POST',headers:{'X-API-Key':key,'Content-Type':'application/json'},body:JSON.stringify(input),signal:abort.signal});
   void pending.catch(()=>{});
   try{
     let waiting=false;

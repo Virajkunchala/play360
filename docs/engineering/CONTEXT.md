@@ -121,7 +121,7 @@ Staff activity report: Reports ? Staff activity provides owner/assigned-manager 
 ## Implementation status: Playo v2
 
 - User selected both flows: first property reservations, second test property direct. User accepted 300-second hold and one native slot for omitted endTime only in local tests; sandbox settings must be explicit and production remains gated.
-- Seven inbound routes implemented at /integrations/playo with scoped venue/sport/court mappings, strict ID types, Playo envelopes, per-entry order/booking identities and atomic identity/customer/payment/refund hooks in the shared engine.
+- Seven inbound routes use `/integrations/playo/v1` with scoped venue/sport/court mappings, Playo envelopes and shared per-entry booking identities.
 - Mapping is metadata-only and transactional. Repeated refunds/maps preserve original facts; conflicting targets/amounts fail. Order cancellation also frees confirmed allocations. Generic contacts remain unverified.
 - Shared per-credential SQL rate guard preserves KheloMore behavior. Dedicated Playo harness records unconfirmed HTTP/expiry/retry/time/money policies and partner follow-ups.
 - Tests: 9 units passed; full PostgreSQL/API suite passed 71 tests (19 Playo cases plus existing 52). Latest full-run Playo availability p95/p99 209.3/240.9 ms over 100 reads at 10 rps; successful mutation p95 78.1 ms over 45 calls. Local measurements, not a Playo SLA or GoDaddy benchmark.

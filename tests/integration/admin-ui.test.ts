@@ -12,6 +12,7 @@ import {hashPassword} from '../../packages/database/src/staff-password';
 import {migrate} from '../../packages/database/src/migrate';
 import {seed} from '../../packages/database/src/seed';
 import {createApplication} from '../../apps/api/src/bootstrap';
+import {ManagedInventoryBackend} from '../../apps/api/src/inventory/managed-inventory';
 const executable=process.env.UI_BROWSER_PATH??'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const available=process.env.RUN_UI_TESTS==='true'&&existsSync(executable)&&existsSync('dist/admin/index.html');
 const org='10000000-0000-4000-8000-000000000000',property='10000000-0000-4000-8000-000000000001';
@@ -236,6 +237,62 @@ test('calendar shows channel badges and popup reasons while preserving free slot
  await page.getByLabel('Show channel restrictions',{exact:true}).uncheck();assert.equal(await page.locator('.schedule-table .channel-restriction-badge').count(),0);await page.getByLabel('Show channel restrictions',{exact:true}).check();await page.getByText('Playo closed',{exact:true}).waitFor();await page.getByRole('button',{name:'Next day',exact:true}).click();await page.waitForResponse(r=>r.url().includes('calendar-restrictions')&&r.status()===200);assert.equal(await page.locator('.schedule-table .channel-restriction-badge').count(),0);await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await context.close();
 });
 
+test('dashboard refresh hides inactive courts while the bookings register retains them',{skip:!available},async()=>{
+ const context=await browser.newContext(),page=await context.newPage();
+ try{
+  await page.goto(base);
+  await page.getByLabel('Email',{exact:true}).fill(email);
+  await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:/^Sign in/}).click();
+  await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+  const csrf=await(await page.request.get(base+'/staff/auth/csrf',{headers:{Origin:base}})).json();
+  const headers={Origin:base,'X-CSRF-Token':csrf.csrfToken};
+  const path=base+'/staff/properties/'+property+'/schedules';
+  const code='TT-'+randomUUID().slice(0,8).toUpperCase();
+  const hours={openingTime:'05:15',closingTime:'06:15',slotMinutes:30};
+  const create=await page.request.post(path+'/courts',{headers,data:{sport:'table_tennis',code,...hours}});
+  assert.equal(create.status(),201);
+  const {id}=await create.json();
+  const refresh=page.getByRole('button',{name:'Refresh calendar',exact:true});
+  const header=page.getByRole('columnheader',{name:new RegExp('^'+code)});
+  const time=page.getByRole('rowheader',{name:'5:15 AM',exact:true});
+  const filter=page.getByLabel('Filter resources',{exact:true});
+  async function setActive(active:boolean){
+   const current=await(await page.request.get(path)).json();
+   const change=await page.request.put(path,{headers,data:{
+    expectedVersion:current.version,resourceIds:[id],...hours,active,partnerAcknowledged:false,
+   }});
+   assert.equal(change.status(),200);
+  }
+
+  await refresh.click();
+  await header.waitFor();
+  await time.waitFor();
+  await filter.selectOption(id);
+  await setActive(false);
+  await refresh.click();
+  await header.waitFor({state:'detached'});
+  await time.waitFor({state:'detached'});
+  assert.equal(await filter.inputValue(),'');
+  assert.equal(await filter.locator('option').filter({hasText:code}).count(),0);
+  await page.getByRole('button',{name:'Bookings',exact:true}).click();
+  await page.getByLabel('Booking court').selectOption(id);
+  await page.getByRole('button',{name:'Dashboard',exact:true}).click();
+
+  await setActive(true);
+  await refresh.click();
+  await header.waitFor();
+  await time.waitFor();
+ }finally{
+  await context.close();
+ }
+});
+
 test('dashboard recent bookings show a compact cross-date list and can open the selected court/date',{skip:!available},async()=>{
+ const date=new Date(Date.parse(todayForTest())+3*86400000).toISOString().slice(0,10);
+ await app.get(ManagedInventoryBackend).createBooking({
+  scope:{organizationId:org,integrationId:'10000000-0000-4000-8000-000000000011',provider:'playo',environment:'local',propertyIds:[property],permissions:['inventory:write']},
+  externalReference:'UI-RECENT-'+randomUUID(),slots:[{propertyId:property,resourceId:'badminton-3',date,startTime:'06:00',endTime:'07:00'}],
+ });
  const uid=randomUUID(),address=uid+'@test.invalid';await pool.query('INSERT INTO staff_users(id,organization_id,email,password_hash,owner) VALUES($1,$2,$3,$4,true)',[uid,org,address,await hashPassword(password)]);const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();await page.goto(base);await page.getByLabel('Email',{exact:true}).fill(address);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:/Sign in/}).click();const section=page.locator('.recent-bookings');await section.getByRole('heading',{name:'Recent bookings',exact:true}).waitFor();await section.locator('tbody tr').first().waitFor();const count=await section.locator('tbody tr').count();assert.ok(count>0&&count<=8);const firstText=await section.locator('tbody tr').first().innerText();await page.getByRole('button',{name:'Next day',exact:true}).click();await section.locator('tbody tr').first().waitFor();assert.equal(await section.locator('tbody tr').first().innerText(),firstText);await section.getByRole('button',{name:'Refresh recent bookings',exact:true}).click();await section.locator('tbody tr').first().waitFor();const show=section.getByRole('button',{name:/^Show /}).first();if(await show.count()){await show.click();assert.notEqual(await page.getByLabel('Filter resources',{exact:true}).inputValue(),'');}await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await context.close();
 });

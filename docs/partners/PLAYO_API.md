@@ -1,14 +1,17 @@
 # Play360 API handoff for Playo developers
 
-Version: implementation review 5 November 2026. Status: sandbox/UAT handoff draft; not production-certified. Covers only the Playo inbound API. Play360 hosts these endpoints; Playo calls them.
+Play360 API v1 · 6 December 2026 · Integration review. Play360 hosts the inbound endpoints for Playo.
 
 ## Connection and access
 
-Play360 will privately provide the agreed API URL, API key, venue/sport/court mapping and selected flow. Play360 proposes separate test and live URLs/keys; confirm with Playo how each will be configured before exchanging credentials. No live origin/key is embedded in this document. Example IDs and dates are illustrative, not active records.
+| Environment | Base URL |
+|---|---|
+| Production | `https://app.play360.in/integrations/playo/v1` |
+| Sandbox / UAT | `https://sandbox.play360.in/integrations/playo/v1` |
 
-Base URL: `https://<assigned-host>/integrations/playo`
+Use these URLs once Play360 confirms the `/v1` deployment in the relevant environment. Production booking access requires Play360 activation. Play360 will confirm the permitted mappings and flow and provide a scoped API key privately for each environment.
 
-Paths below are appended directly. This implementation does not add a `/v2` URL segment; version2 refers to the supplied integration contract.
+Append the endpoint paths below to this base URL. Play360's `/v1` implements Playo's External Venue Integration API specification v2.0.
 
 Headers:
 ```http
@@ -19,6 +22,29 @@ Content-Type: application/json
 Content-Type is needed for request bodies. HTTPS is required for deployment. Static provider/property/environment/permission-scoped keys are used; no OAuth/token exchange. Separate test/live credentials are a Play360 deployment choice, not an explicit requirement in the supplied Playo material. Keys issued for one Play360 environment cannot authenticate in another. A key can expire if configured, otherwise it lasts until revoked. Rotation uses an agreed overlap while Playo changes to the new key, followed by old-key revocation.
 
 Current sandbox per-key limit: 20 requests/second across endpoints in fixed-second windows;429 includes `Retry-After: 1`. Authentication admission can also return 429. This is a current sandbox policy, not a negotiated Playo SLA. Do not log API keys or raw customer/payment payloads.
+
+## Speed Badminton Academy mapping
+
+The table uses the IDs from the venue's sandbox mapping export. Play360 will confirm the enabled production courts and proposed reservation-and-confirmation flow before activation.
+
+**Venue ID** `10000000-0000-4000-8000-000000000001` · **Timezone** `Asia/Kolkata`
+
+| Sport ID | Court ID | Court name |
+|---|---|---|
+| `badminton` | `badminton-1` | COURT-1 |
+| `badminton` | `badminton-2` | COURT-2 |
+| `badminton` | `badminton-3` | COURT-3 |
+| `badminton` | `badminton-4` | COURT-4 |
+| `cricket` | `cricket-1` | TURF |
+| `table_tennis` | `table_tennis-1` | TT01 |
+| `snooker` | `snooker-1` | ENGLISH -220 |
+| `snooker` | `snooker-2` | SEMIENG B1 |
+| `snooker` | `snooker-3` | SEMIENG B2 |
+| `snooker` | `snooker-4` | SEMIENG B3 |
+| `snooker` | `snooker-5` | 8 BALL POOL-RED |
+| `snooker` | `snooker-6` | 8 BALL POOL-BLUE |
+
+The examples use the venue ID and `badminton-1`. The dates, times, amounts, customer details and transaction IDs are test examples. Query availability for the date and slot you want, and use the IDs returned by your own calls for confirmation, mapping and cancellation.
 
 ## IDs, times and money
 
@@ -57,16 +83,20 @@ Order flow: availability -> order/create -> order/confirm -> optional booking/ma
 
 Successful responses use HTTP 200 with string `requestStatus: "1"`. Failure uses string `"0"` and a message plus a meaningful HTTP error status. Never treat an HTTP response without explicit success as booking confirmation.
 
-### GET /availability?venue_id=110&sport_id=1&date=2026-12-12
+### GET /availability
 
-All three query fields are required. Venue/sport IDs are mapped and key-scoped. Response (abbreviated grid):
+```http
+GET https://app.play360.in/integrations/playo/v1/availability?venue_id=10000000-0000-4000-8000-000000000001&sport_id=badminton&date=2026-12-12
+```
+
+All three query fields are required. Venue and sport IDs are key-scoped. The HTTP 200 example shows an abbreviated grid.
 
 ```json
 {
   "courts": [
     {
-      "courtId": "313",
-      "courtName": "Court 1",
+      "courtId": "badminton-1",
+      "courtName": "COURT-1",
       "slots": [
         {
           "startTime": "08:00:00",
@@ -91,18 +121,22 @@ No price field is returned by this availability contract. Only mapped courts for
 
 ### POST /order/create
 
-Order-flow connections only. Request:
+```http
+POST https://app.play360.in/integrations/playo/v1/order/create
+```
+
+Use this request for a connection configured for reservations.
 
 ```json
 {
-  "venueId": "110",
+  "venueId": "10000000-0000-4000-8000-000000000001",
   "userName": "Test Customer",
   "userMobile": "9999999999",
   "userEmail": "playo@playo.co",
   "orders": [
     {
       "playoOrderId": "PLAYO-ORDER-100001",
-      "courtId": "313",
+      "courtId": "badminton-1",
       "date": "2026-12-12",
       "startTime": "08:00:00",
       "endTime": "09:00:00",
@@ -118,7 +152,7 @@ Required top-level fields: `venueId`, `userName`, `orders`. Contacts are optiona
 {
   "orderIds": [
     {
-      "externalOrderId": "PO-11111111-1111-4111-8111-111111111111",
+      "externalOrderId": "PO-23c5a00d-f315-4426-9a77-0d2b778a4356",
       "playoOrderId": "PLAYO-ORDER-100001"
     }
   ],
@@ -130,12 +164,16 @@ The batch reserves all entries or none. Reservation duration must be explicitly 
 
 ### POST /order/confirm
 
+```http
+POST https://app.play360.in/integrations/playo/v1/order/confirm
+```
+
 Send Play360 reservation IDs returned by order-create, not Playo order IDs:
 
 ```json
 {
   "orderIds": [
-    "PO-11111111-1111-4111-8111-111111111111"
+    "PO-23c5a00d-f315-4426-9a77-0d2b778a4356"
   ]
 }
 ```
@@ -145,7 +183,7 @@ Response:
 {
   "bookingIds": [
     {
-      "externalBookingId": "PB-11111111-1111-4111-8111-111111111111",
+      "externalBookingId": "PB-23c5a00d-f315-4426-9a77-0d2b778a4356",
       "playoOrderId": "PLAYO-ORDER-100001"
     }
   ],
@@ -157,12 +195,16 @@ All entries confirm or none. Expired/cancelled reservations cannot confirm. Vali
 
 ### POST /order/cancel
 
-Request:
+```http
+POST https://app.play360.in/integrations/playo/v1/order/cancel
+```
+
+Send the Play360 reservation ID returned by order-create. For a confirmed booking, this is an alternative to the booking-cancellation example below.
 
 ```json
 {
   "orderIds": [
-    "PO-11111111-1111-4111-8111-111111111111"
+    "PO-23c5a00d-f315-4426-9a77-0d2b778a4356"
   ]
 }
 ```
@@ -178,18 +220,22 @@ Releases the corresponding reservations, or cancels associated confirmed booking
 
 ### POST /booking/create
 
-Direct-flow connections only. Required top-level fields: `venueId`, `userName`, `bookings`. Entry fields match order creation except `playoOrderId` must be a nonnegative integer <=9007199254740991 and optional nonnegative `clubDiscount` is accepted. Response IDs use strings. Example:
+```http
+POST https://app.play360.in/integrations/playo/v1/booking/create
+```
+
+Use this endpoint only when Play360 configures the connection for direct booking. Required top-level fields are `venueId`, `userName` and `bookings`. Entry fields match order creation except `playoOrderId` must be a nonnegative integer up to `9007199254740991` and optional nonnegative `clubDiscount` is accepted. Response IDs use strings.
 
 ```json
 {
-  "venueId": "110",
+  "venueId": "10000000-0000-4000-8000-000000000001",
   "userName": "Test Customer",
   "userMobile": "9999999999",
   "userEmail": "playo@playo.co",
   "bookings": [
     {
       "playoOrderId": 100003,
-      "courtId": "313",
+      "courtId": "badminton-1",
       "date": "2026-12-12",
       "startTime": "08:00:00",
       "endTime": "09:00:00",
@@ -206,7 +252,7 @@ Response:
 {
   "bookingIds": [
     {
-      "externalBookingId": "PB-11111111-1111-4111-8111-111111111111",
+      "externalBookingId": "PB-c5714337-0b08-4153-8beb-7fdf64c21a3e",
       "playoOrderId": "100003"
     }
   ],
@@ -218,14 +264,18 @@ All entries commit or none. IDs above JavaScript's safe-integer boundary are rej
 
 ### POST /booking/cancel
 
-Use both the original string Playo order reference and matching Play360 booking ID:
+```http
+POST https://app.play360.in/integrations/playo/v1/booking/cancel
+```
+
+Send the original Playo order reference as a string and the matching Play360 booking ID. This example uses the booking returned by order confirmation. For direct booking, use the string `playoOrderId` from the create response.
 
 ```json
 {
   "bookingIds": [
     {
-      "playoOrderId": "100003",
-      "externalBookingId": "PB-11111111-1111-4111-8111-111111111111",
+      "playoOrderId": "PLAYO-ORDER-100001",
+      "externalBookingId": "PB-23c5a00d-f315-4426-9a77-0d2b778a4356",
       "price": 600,
       "refundAtPlayo": 600
     }
@@ -244,13 +294,17 @@ All 4 fields are required for each item. Here `price` means the refundable amoun
 
 ### POST /booking/map
 
-Request:
+```http
+POST https://app.play360.in/integrations/playo/v1/booking/map
+```
+
+Send the Play360 booking ID from confirmation or direct creation along with the Playo booking ID.
 
 ```json
 {
   "bookingIds": [
     {
-      "externalBookingId": "PB-11111111-1111-4111-8111-111111111111",
+      "externalBookingId": "PB-23c5a00d-f315-4426-9a77-0d2b778a4356",
       "playoBookingId": "PLAYO-BOOKING-900001"
     }
   ]
@@ -296,7 +350,7 @@ This describes current transport behavior; agree the exact supported failure/HTT
 
 ## Before activation
 
-Confirm actual origins/keys/mappings; per-property flow; reservation expiry and omitted-endTime policy; order identity scope/numeric bounds; timeout/replay/cleanup sequences; refund field meaning; error/HTTP pairs; rate limits and availability response examples. Production remains deliberately disabled until approval. Local latency measurements are not a production SLA. No external certification or live endpoint availability is asserted by this handoff.
+Confirm enabled courts, credentials, booking flow, reservation expiry, omitted end-time policy, retry timing and cancellation recovery during UAT. Play360 will confirm the production activation date after UAT.
 
 
 ## Per-endpoint payload/response checklist

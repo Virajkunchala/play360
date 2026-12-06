@@ -92,7 +92,7 @@ Missing configured prices on reopened/free KheloMore cells must retain explicit 
 
 ### Playo
 
-Actual root `/integrations/playo`; preserve requestStatus strings, ID types, schemas and local/provisional transport policies.
+Play360 serves Playo endpoints under `/integrations/playo/v1`. Preserve requestStatus strings, ID types, schemas and local/provisional transport policies.
 
 | Endpoint | Required behavior with channel rules |
 |---|---|

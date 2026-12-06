@@ -4,7 +4,7 @@ Authority: supplied playo-api_integration and playo-postman-collection.json. Rev
 
 ## Confirmed scope and contract review
 
-Playo calls Play360-hosted APIs with X-API-Key. Implement seven relative endpoints beneath /integrations/playo:
+Playo calls Play360-hosted APIs with `X-API-Key`. All seven endpoints use `/integrations/playo/v1`, which implements Playo's v2.0 specification.
 
 | Endpoint | Contract |
 |---|---|

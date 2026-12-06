@@ -1,5 +1,9 @@
 # Decision record
 
+## 2026-12-06 Partner API URL versions
+
+Use `/integrations/khelomore/v1` and `/integrations/playo/v1` for Play360's first public partner release. Version prefixes are required from the first partner handover. The Playo adapter follows Playo's v2.0 contract. Use a new major URL version for a breaking contract change and agree the transition with the affected partner. Compatible fixes can ship under the current URL.
+
 ## Membership reservations by type
 
 Staff reserve a physical calendar slot for a configured membership plan and can add a private note. Store an audited membership reservation alongside a normal inventory block. The shared allocation excludes other bookings without creating a payment or member-level entitlement. District updates remain manual. See [Membership bookings](MEMBERSHIP_BOOKING_PLAN.md).

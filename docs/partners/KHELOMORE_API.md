@@ -1,12 +1,15 @@
 # Play360 API handoff for KheloMore developers
 
-Version: implementation review 5 November 2026. Status: sandbox/UAT handoff draft; not production-certified. Covers only the KheloMore inbound API. Play360 hosts these endpoints; KheloMore calls them.
+Play360 API v1 · 6 December 2026 · Integration review. Play360 hosts the inbound endpoints for KheloMore.
 
 ## Connection details
 
-Play360 will supply the actual sandbox HTTPS origin, production origin after approval, permitted venue/court mappings and API key through a private channel. No live host or secret is embedded here. All sample IDs/dates are illustrative; use the assigned mapped IDs and an enabled booking date during UAT.
+| Environment | Base URL |
+|---|---|
+| Production | `https://app.play360.in/integrations/khelomore/v1` |
+| Sandbox / UAT | `https://sandbox.play360.in/integrations/khelomore/v1` |
 
-Base URL: `https://<assigned-host>/integrations/khelomore/v1`
+Production booking access requires Play360 activation. Play360 will confirm the permitted mappings and provide a scoped API key privately for each environment.
 
 The supplied specification's `/v1/...` endpoints are exposed under this provider prefix. For example `/v1/bookings` becomes `/integrations/khelomore/v1/bookings`. Configure the complete base URL; do not append another `/v1`.
 
@@ -17,6 +20,29 @@ Accept: application/json
 Content-Type: application/json
 ```
 Content-Type is needed for JSON bodies. HTTPS/TLS 1.2 or higher is required for deployment. Static API keys are used; there is no OAuth/token endpoint. Keys are provider/property/permission/environment scoped. Separate sandbox and production keys are required. A key may have an expiry; otherwise it lasts until revoked. Rotation uses a new key, agreed overlap and revocation after switchover. Any IP allowlist is additional to key authentication.
+
+## Speed Badminton Academy mapping
+
+The table uses the IDs from the venue's sandbox mapping export. Play360 will confirm which courts are enabled for KheloMore in production before activation.
+
+**Venue ID** `10000000-0000-4000-8000-000000000001` · **Timezone** `Asia/Kolkata`
+
+| Court ID | Court name | Sport |
+|---|---|---|
+| `badminton-1` | COURT-1 | `badminton` |
+| `badminton-2` | COURT-2 | `badminton` |
+| `badminton-3` | COURT-3 | `badminton` |
+| `badminton-4` | COURT-4 | `badminton` |
+| `cricket-1` | TURF | `cricket` |
+| `table_tennis-1` | TT01 | `table_tennis` |
+| `snooker-1` | ENGLISH -220 | `snooker` |
+| `snooker-2` | SEMIENG B1 | `snooker` |
+| `snooker-3` | SEMIENG B2 | `snooker` |
+| `snooker-4` | SEMIENG B3 | `snooker` |
+| `snooker-5` | 8 BALL POOL-RED | `snooker` |
+| `snooker-6` | 8 BALL POOL-BLUE | `snooker` |
+
+The examples use the venue ID and `badminton-1`. The dates, times, prices, customer details and transaction IDs are test examples. Use `GET /venues` for enabled courts and query availability for the actual date, times and prices. Use the IDs returned by your own create or block request for follow-up calls.
 
 ## Common rules
 
@@ -42,19 +68,23 @@ Content-Type is needed for JSON bodies. HTTPS/TLS 1.2 or higher is required for 
 
 ### GET /venues
 
-No body or query is needed. Only courts mapped to this connection and venues allowed by the key are returned.
+```http
+GET https://app.play360.in/integrations/khelomore/v1/venues
+```
+
+No body or query is needed. The HTTP 200 example shows one court from the permitted mapping.
 
 ```json
 {
   "venues": [
     {
-      "venue_id": "V-1001",
-      "name": "Example Sports Venue",
+      "venue_id": "10000000-0000-4000-8000-000000000001",
+      "name": "Speed Badminton Academy",
       "timezone": "Asia/Kolkata",
       "courts": [
         {
-          "court_id": "C-11",
-          "name": "Court 1",
+          "court_id": "badminton-1",
+          "name": "COURT-1",
           "sport": "badminton",
           "slot_minutes": 60,
           "opening_time": "06:00",
@@ -68,17 +98,21 @@ No body or query is needed. Only courts mapped to this connection and venues all
 ```
 `active` indicates court availability for new bookings, not whether every slot is free. Opening/closing times are that court's operating schedule; equal midnight opening/closing can represent a full day. Use returned IDs, not court display names. Multi-sport court representation needs agreement before onboarding such courts.
 
-### GET /venues/{venue_id}/availability?date=2026-12-12&court_ids=C-11
+### GET /venues/{venue_id}/availability
 
-`date` is required. `court_ids` is optional, comma-separated; omit it for all mapped courts. Unknown requested courts are rejected. Example response:
+```http
+GET https://app.play360.in/integrations/khelomore/v1/venues/10000000-0000-4000-8000-000000000001/availability?date=2026-12-12&court_ids=badminton-1
+```
+
+`date` is required. `court_ids` is optional and comma-separated. Omit it for all mapped courts. Unknown requested courts are rejected. The example shows an abbreviated HTTP 200 response.
 
 ```json
 {
-  "venue_id": "V-1001",
+  "venue_id": "10000000-0000-4000-8000-000000000001",
   "date": "2026-12-12",
   "courts": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "slot_minutes": 60,
       "slots": [
         {
@@ -103,15 +137,19 @@ This example is abbreviated; actual responses contain the native grid. Status va
 
 ### POST /bookings
 
-KheloMore submits this after payment. Request:
+```http
+POST https://app.play360.in/integrations/khelomore/v1/bookings
+```
+
+KheloMore submits this JSON after collecting payment.
 
 ```json
 {
   "km_booking_ref": "KM-58213",
-  "venue_id": "V-1001",
+  "venue_id": "10000000-0000-4000-8000-000000000001",
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
       "start_time": "08:00",
       "end_time": "09:00"
@@ -135,7 +173,7 @@ KheloMore submits this after payment. Request:
 |`venue_id`|Yes|Mapped venue permitted by the key|
 |`slots`|Yes|1-100 court/date/time ranges; all booked together or none|
 |`customer.name`|Yes|1-200 characters|
-|`customer.mobile`|Yes|International format: `+` and8-15 digits; nonzero country-code start|
+|`customer.mobile`|Yes|International format with `+` and 8–15 digits, starting with a nonzero country-code digit|
 |`customer.email`|No|Valid email, at most 254 characters; null accepted|
 |`payment.collected_by`|Yes|Must be `khelomore`|
 |`payment.amount`|Yes|Nonnegative INR amount collected by KheloMore|
@@ -147,14 +185,14 @@ Success, HTTP 201:
 {
   "status": "confirmed",
   "km_booking_ref": "KM-58213",
-  "partner_booking_id": "11111111-1111-4111-8111-111111111111",
+  "partner_booking_id": "6fcaed89-749d-4ecf-a2ef-c942eb504038",
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
       "start_time": "08:00",
       "end_time": "09:00",
-      "partner_slot_booking_id": "11111111-1111-4111-8111-111111111111-1"
+      "partner_slot_booking_id": "6fcaed89-749d-4ecf-a2ef-c942eb504038-1"
     }
   ]
 }
@@ -173,7 +211,7 @@ Conflict example, HTTP 409:
     "details": {
       "unavailable_slots": [
         {
-          "court_id": "C-11",
+          "court_id": "badminton-1",
           "date": "2026-12-12",
           "start_time": "08:00",
           "end_time": "09:00",
@@ -189,6 +227,10 @@ No requested slot is booked on a batch conflict. Check explicit `status: confirm
 
 ### POST /bookings/{km_booking_ref}/cancel
 
+```http
+POST https://app.play360.in/integrations/khelomore/v1/bookings/KM-58213/cancel
+```
+
 Use a URL-encoded original KheloMore reference. Optional `reason` accepts up to 1000 characters or null. Request body (or send `{}`):
 
 ```json
@@ -203,25 +245,29 @@ Response HTTP 200:
 {
   "status": "cancelled",
   "km_booking_ref": "KM-58213",
-  "partner_booking_id": "11111111-1111-4111-8111-111111111111"
+  "partner_booking_id": "6fcaed89-749d-4ecf-a2ef-c942eb504038"
 }
 ```
-Cancels all ranges of the booking and releases its allocations. Repeat cancellation returns the same cancelled identity. Unknown reference returns404 `BOOKING_NOT_FOUND`, treated by the supplied specification as a no-op. Cancellation does not process customer money; no cancellation fee or refund amount is calculated by this endpoint. A cancellation arriving before a delayed create remains an ordering/recovery item to agree; a 404 does not create a future-create tombstone.
+Cancels all ranges of the booking and releases its allocations. Repeat cancellation returns the same cancelled identity. An unknown reference returns `404 BOOKING_NOT_FOUND` without changing inventory. Cancellation does not process customer money; no cancellation fee or refund amount is calculated by this endpoint. Agree how to handle cancellation arriving ahead of a delayed create during UAT.
 
 ### POST /blocks
 
-Request:
+```http
+POST https://app.play360.in/integrations/khelomore/v1/blocks
+```
+
+The example blocks the 10:00–11:00 slot separately from the earlier booking example.
 
 ```json
 {
-  "venue_id": "V-1001",
+  "venue_id": "10000000-0000-4000-8000-000000000001",
   "reason": "Blocked from KheloMore",
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
-      "start_time": "08:00",
-      "end_time": "09:00"
+      "start_time": "10:00",
+      "end_time": "11:00"
     }
   ]
 }
@@ -232,34 +278,34 @@ Each original range is indivisible, including multi-cell ranges. Different range
 {
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
-      "start_time": "08:00",
-      "end_time": "09:00",
+      "start_time": "10:00",
+      "end_time": "11:00",
       "result": "blocked",
-      "block_id": "B-1234567890"
+      "block_id": "1f4bca284e2db2d983"
     }
   ]
 }
 ```
-Partial-success example, HTTP 200 (for a two-range request matching these ranges):
+The following HTTP 200 example corresponds to a request containing two slot ranges.
 
 ```json
 {
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
-      "start_time": "08:00",
-      "end_time": "09:00",
+      "start_time": "10:00",
+      "end_time": "11:00",
       "result": "blocked",
-      "block_id": "B-1234567890"
+      "block_id": "1f4bca284e2db2d983"
     },
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
-      "start_time": "09:00",
-      "end_time": "10:00",
+      "start_time": "11:00",
+      "end_time": "12:00",
       "result": "unavailable",
       "status": "booked",
       "held_by": "partner"
@@ -272,18 +318,22 @@ An unavailable entry uses `result: unavailable` plus its slot range, `status` an
 
 ### POST /blocks/release
 
-Request:
+```http
+POST https://app.play360.in/integrations/khelomore/v1/blocks/release
+```
+
+Send the venue and original blocked range with the returned block ID when available.
 
 ```json
 {
-  "venue_id": "V-1001",
+  "venue_id": "10000000-0000-4000-8000-000000000001",
   "slots": [
     {
-      "court_id": "C-11",
+      "court_id": "badminton-1",
       "date": "2026-12-12",
-      "start_time": "08:00",
-      "end_time": "09:00",
-      "block_id": "B-1234567890"
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "block_id": "1f4bca284e2db2d983"
     }
   ]
 }
@@ -345,4 +395,4 @@ Read-only discovery/availability have no JSON body. Booking/cancel/block/release
 
 ## Before production activation
 
-Confirm actual origins, mappings, keys, rate/timeout expectations, same-reference metadata replay, cancelled-reference409, cancel-before-create ordering, overlapping block/release behavior and unavailable-slot status/ownership examples. Availability engineering targets are p95<=1.5s/p99<=3s; mutation p95<=3s. These are local targets, not a certified production SLA. No fixed partner retry/backoff schedule is invented here. Current production partner routes are deliberately disabled pending approval.
+Confirm enabled courts, credentials, rate and timeout expectations, replay and cancellation ordering, overlapping blocks and releases, and unavailable-slot status during UAT. Play360 will confirm the production activation date after UAT.

@@ -85,7 +85,7 @@ function kmBooking(courtId:string,startTime='06:00',endTime='07:00'){
  });
 }
 function playoHold(courtId:string){
- return call('/integrations/playo/order/create',{'X-Api-Key':playoKey},'POST',{
+ return call('/integrations/playo/v1/order/create',{'X-Api-Key':playoKey},'POST',{
   venueId:propertyId,userName:'Synthetic client',userMobile:'9999999999',orders:[{
    courtId,date,startTime:'06:00:00',endTime:'07:00:00',price:600,paidAtPlayo:500,playoOrderId:'M-'+randomUUID()
   }]
@@ -118,7 +118,7 @@ test('receptionist reserves by type with private notes, both partners see the bl
  assert.ok(!JSON.stringify(calendar).includes('Synthetic group practice'));
  const kmGrid=await result(await call('/integrations/khelomore/v1/venues/'+propertyId+'/availability?date='+date+'&court_ids=badminton-1',{'X-Api-Key':kmKey}),200);
  assert.equal(kmGrid.courts[0].slots.find((slot:any)=>slot.start_time==='06:00').status,'blocked');
- const playoGrid=await result(await call('/integrations/playo/availability?venue_id='+propertyId+'&sport_id=badminton&date='+date,{'X-Api-Key':playoKey}),200);
+ const playoGrid=await result(await call('/integrations/playo/v1/availability?venue_id='+propertyId+'&sport_id=badminton&date='+date,{'X-Api-Key':playoKey}),200);
  assert.equal(playoGrid.courts.find((court:any)=>court.courtId==='badminton-1').slots.find((slot:any)=>slot.startTime==='06:00:00').available,false);
  assert.doesNotMatch(JSON.stringify([kmGrid,playoGrid]),/Kids Coaching|Synthetic group practice/);
  assert.equal((await result(await kmBooking('badminton-1'),409)).error.code,'SLOT_UNAVAILABLE');
@@ -150,7 +150,7 @@ test('a reservation and partner booking cannot win the same cells, and existing 
  const hold=await result(await playoHold('badminton-3'),200);
  await result(await call(root,staff,'POST',reservation('badminton-3')),409);
  const orderIds=hold.orderIds.map((order:any)=>order.externalOrderId);
- assert.equal((await result(await call('/integrations/playo/order/confirm',{'X-Api-Key':playoKey},'POST',{orderIds}),200)).requestStatus,'1');
+ assert.equal((await result(await call('/integrations/playo/v1/order/confirm',{'X-Api-Key':playoKey},'POST',{orderIds}),200)).requestStatus,'1');
 });
 
 test('a same-day batch is atomic, keeps gaps open, and groups the District checklist',async()=>{

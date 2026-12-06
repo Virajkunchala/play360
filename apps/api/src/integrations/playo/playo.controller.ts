@@ -6,7 +6,7 @@ import {PartnerServiceGuard} from '../partner-service.guard';
 import {PlayoFilter} from './playo.filter';
 import {PlayoService} from './playo.service';
 function parse<T>(schema:z.ZodType<T>,input:unknown):T{const result=schema.safeParse(input);if(!result.success)throw new BadRequestException();return result.data;}
-@Controller('integrations/playo')
+@Controller('integrations/playo/v1')
 @SetMetadata('provider','playo')
 @UseGuards(ApiKeyGuard,PartnerServiceGuard)
 @UseFilters(PlayoFilter)

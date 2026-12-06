@@ -175,7 +175,7 @@ test('transaction failure rolls back prior writes', async () => {
 test('production fixtures are refused and routes match implemented providers', async () => {
   await assert.rejects(seed(pool, 'production'));
   assert.equal((await get('/integrations/khelomore/v1/venues', key.key)).status, 200);
-  assert.equal((await get('/integrations/playo/availability', key.key)).status, 403);
+  assert.equal((await get('/integrations/playo/v1/availability', key.key)).status, 403);
 });
 
 

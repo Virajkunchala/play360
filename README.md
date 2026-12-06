@@ -80,7 +80,7 @@ Production KheloMore routes intentionally return 503 until certification/activat
 
 ## Playo integration
 
-Dedicated review, follow-ups, policies and test matrix: [PLAYO_INTEGRATION.md](docs/engineering/PLAYO_INTEGRATION.md). Base URL locally: `http://127.0.0.1:3000/integrations/playo`.
+Use `http://127.0.0.1:3000/integrations/playo/v1` for local tests. Play360's `/v1` implements the Playo v2.0 contract. [Playo integration harness](docs/engineering/PLAYO_INTEGRATION.md)
 
 | Endpoint | Purpose |
 |---|---|
@@ -104,7 +104,7 @@ Local sport IDs are explicit name mappings (`badminton`, `table_tennis`, `cricke
 
 ```powershell
 $playoHeaders = @{ 'X-API-Key' = (Get-Content .local/playo-api-key.json -Raw | ConvertFrom-Json).key }
-$playoBase = 'http://127.0.0.1:3000/integrations/playo'
+$playoBase = 'http://127.0.0.1:3000/integrations/playo/v1'
 $playoVenue = '10000000-0000-4000-8000-000000000001'
 $playoDate = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
 Invoke-RestMethod "$playoBase/availability?venue_id=$playoVenue&sport_id=badminton&date=$playoDate" -Headers $playoHeaders

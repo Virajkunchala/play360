@@ -234,7 +234,7 @@ KheloMore v1 gives no outbound status lookup or webhook contract. A scheduled lo
 
 ## 6. API surface and internal layout
 
-Suggested separate partner base URLs are `/integrations/playo` and `/integrations/khelomore`. Agree configured base URLs with partners; retain their relative paths and payloads.
+Play360 uses `/integrations/playo/v1` and `/integrations/khelomore/v1` as partner base paths. Agree the hostnames with partners and retain their relative paths and payloads.
 
 | Playo relative endpoint | Core operation |
 |---|---|
