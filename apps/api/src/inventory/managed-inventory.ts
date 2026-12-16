@@ -321,7 +321,7 @@ export class ManagedInventoryBackend implements InventoryBackend {
       if(!quote)throw new InventoryError('QUOTE_NOT_FOUND',404);
       if(new Date(quote.expires_at).getTime()<=Date.now()||quote.config_version!==property.version)throw new InventoryError('QUOTE_REFRESH_REQUIRED',409);
       if(input.currency!==quote.currency||!Number.isSafeInteger(input.amountMinor)||input.amountMinor<Number(quote.total_minor))throw new InventoryError('PRICE_BELOW_MINIMUM',422);
-      for(const e of quote.entries){const rate=await resolveLocalRate(client,s.organizationId,input.propertyId,e.resourceId,e.sport,e.date);if(!rate||rate.version!==e.rateVersion||rate.source!==(e.rateSource??'resource'))throw new InventoryError('QUOTE_REFRESH_REQUIRED',409);
+      for(const e of quote.entries){const rate=await resolveLocalRate(client,s.organizationId,input.propertyId,e.resourceId,e.sport,e.date);if(!rate||rate.version!==e.rateVersion||rate.source!==(e.rateSource??'resource')||rate.amountMinor!==e.amountPerCellMinor)throw new InventoryError('QUOTE_REFRESH_REQUIRED',409);
        if(!(await client.query('SELECT 1 FROM resource_sports WHERE organization_id=$1 AND property_id=$2 AND resource_id=$3 AND sport=$4',[s.organizationId,input.propertyId,e.resourceId,e.sport])).rowCount)throw new InventoryError('RESOURCE_NOT_FOUND',404);}
       const slots=canonicalSlots(quote.entries.map((e:{resourceId:string;date:string;startTime:string;endTime:string})=>({propertyId:input.propertyId,resourceId:e.resourceId,date:e.date,startTime:e.startTime,endTime:e.endTime})));
       const days=await this.days(client,scope,slots),cells=this.expand(slots,days),owners=await this.occupants(client,cells);

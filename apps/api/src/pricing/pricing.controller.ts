@@ -7,9 +7,23 @@ import {PricingService} from './pricing.service';
 function parse<T>(schema:z.ZodType<T>,v:unknown){const result=schema.safeParse(v);if(!result.success)throw new BadRequestException();return result.data;}
 const channelSchema=z.enum(['walk_in','khelomore','playo']);
 const resource=z.string().min(1).max(64),time=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const snookerMinor = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable();
+const snookerRate = z.object({
+  expectedVersion: z.number().int().min(0),
+  weekdayMinor: snookerMinor,
+  weekendMinor: snookerMinor
+}).strict().refine(input => (input.weekdayMinor === null) === (input.weekendMinor === null));
 @Controller('staff')@UseGuards(StaffGuard)
 export class PricingController{
  constructor(private service:PricingService){}
+ @Get('properties/:propertyId/resources/:resourceId/snooker-rate')
+ getSnookerRate(@Req() req: Request & {staff: StaffScope}, @Param('propertyId') propertyId: string, @Param('resourceId') resourceId: string) {
+   return this.service.getSnookerRate(req.staff, parse(z.uuid(), propertyId), parse(resource, resourceId));
+ }
+ @Put('properties/:propertyId/resources/:resourceId/snooker-rate')
+ setSnookerRate(@Req() req: Request & {staff: StaffScope}, @Param('propertyId') propertyId: string, @Param('resourceId') resourceId: string, @Body() body: unknown) {
+   return this.service.setSnookerRate(req.staff, parse(z.uuid(), propertyId), parse(resource, resourceId), parse(snookerRate, body));
+ }
  @Get('properties/:propertyId/sport-rates')sports(@Req()req:Request&{staff:StaffScope},@Param('propertyId')p:string,@Query('channel')channel:unknown){return this.service.sports(req.staff,parse(z.uuid(),p),parse(channelSchema.default('walk_in'),channel));}
  @Put('properties/:propertyId/sports/:sport/rate')setSport(@Req()req:Request&{staff:StaffScope},@Param('propertyId')p:string,@Param('sport')sport:string,@Body()body:unknown,@Query('channel')channel:unknown){const input=parse(z.object({expectedVersion:z.number().int().min(0),weekdayMinor:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),weekendMinor:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),weekendDays:z.array(z.number().int().min(0).max(6)).min(1).max(6).default([0,6])}).strict(),body);return this.service.setSport(req.staff,parse(z.uuid(),p),parse(z.string().regex(/^[a-z_]+$/),sport),input,parse(channelSchema.default('walk_in'),channel));}
  @Put('properties/:propertyId/resources/:resourceId/rate')set(@Req()req:Request&{staff:StaffScope},@Param('propertyId')p:string,@Param('resourceId')r:string,@Body()body:unknown){const b=parse(z.object({expectedVersion:z.number().int().min(0),amountMinor:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),currency:z.literal('INR')}).strict(),body);return this.service.set(req.staff,parse(z.uuid(),p),parse(resource,r),b.expectedVersion,b.amountMinor,b.currency);}

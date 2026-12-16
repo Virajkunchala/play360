@@ -6,11 +6,50 @@ import {transaction} from '../../../../packages/database/src/connection';
 import {propertyConfigSchema} from '../../../../packages/contracts/src';
 import type {StaffScope} from '../identity/staff.service';
 import {minute,validDate,businessToday,canonicalSlots} from '../inventory/slot-grid';
-import {resolveLocalRate} from './rate-resolution';
+import {latestSnookerTableRate, resolveLocalRate} from './rate-resolution';
 export interface QuoteEntry{resourceId:string;sport:string;date:string;startTime:string;endTime:string;}
 @Injectable()
 export class PricingService{
  constructor(@Inject(DATABASE)private pool:Pool){}
+ async getSnookerRate(s: StaffScope, propertyId: string, resourceId: string) {
+   return transaction(this.pool, db => this.snookerRateForAdmin(db, s, propertyId, resourceId), 8000);
+ }
+
+ async setSnookerRate(s: StaffScope, propertyId: string, resourceId: string,
+   input: {expectedVersion: number; weekdayMinor: number | null; weekendMinor: number | null}) {
+   return transaction(this.pool, async db => {
+     const current = await this.snookerRateForAdmin(db, s, propertyId, resourceId);
+     if (current.version !== input.expectedVersion) throw new ConflictException('RATE_VERSION_CHANGED');
+     const {weekdayMinor, weekendMinor} = input;
+     const version = current.version + 1;
+     await db.query(`INSERT INTO snooker_table_rate_versions
+       (organization_id, property_id, resource_id, version, weekday_minor, weekend_minor, actor_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`, [s.organizationId, propertyId, resourceId, version, weekdayMinor, weekendMinor, s.userId]);
+     await db.query(`INSERT INTO staff_access_audit (organization_id, actor_id, target_id, action, property_id)
+       VALUES ($1,$2,$2,$3,$4)`, [s.organizationId, s.userId,
+       weekdayMinor === null ? 'snooker.rate.cleared' : 'snooker.rate.activated', propertyId]);
+     return {resourceId, version, weekdayMinor, weekendMinor};
+   }, 8000);
+ }
+
+ private async snookerRateForAdmin(db: PoolClient, s: StaffScope, propertyId: string, resourceId: string) {
+   const property = await this.access(db, s, propertyId, true);
+   const table = (await db.query<{ slot_minutes: number }>(`
+     SELECT schedule.slot_minutes FROM resources r
+     JOIN resource_sports sport ON (sport.organization_id, sport.property_id, sport.resource_id) = (r.organization_id, r.property_id, r.id)
+     JOIN resource_schedules schedule ON (schedule.organization_id, schedule.property_id, schedule.resource_id) = (r.organization_id, r.property_id, r.id)
+     WHERE r.organization_id=$1 AND r.property_id=$2 AND r.id=$3 AND r.active
+       AND sport.sport='snooker' AND schedule.configuration_version=$4`,
+     [s.organizationId, propertyId, resourceId, property.version])).rows[0];
+   if (!table) throw new NotFoundException();
+   if (table.slot_minutes !== 60) throw new UnprocessableEntityException('SNOOKER_HOURLY_GRID_REQUIRED');
+   const rate = await latestSnookerTableRate(db, s.organizationId, propertyId, resourceId);
+   return {
+     resourceId, version: rate?.version ?? 0,
+     weekdayMinor: rate?.weekday_minor == null ? null : Number(rate.weekday_minor),
+     weekendMinor: rate?.weekend_minor == null ? null : Number(rate.weekend_minor)
+   };
+ }
  async sports(s:StaffScope,p:string,channel='walk_in'){return transaction(this.pool,async db=>{await this.access(db,s,p,true);const rows=(await db.query(`SELECT rs.sport,array_agg(DISTINCT ss.slot_minutes) AS durations FROM resource_sports rs JOIN resources r ON r.organization_id=rs.organization_id AND r.property_id=rs.property_id AND r.id=rs.resource_id AND r.active
  JOIN resource_schedules ss ON ss.organization_id=r.organization_id AND ss.property_id=r.property_id AND ss.resource_id=r.id JOIN property_configuration_versions c ON c.organization_id=ss.organization_id AND c.property_id=ss.property_id AND c.version=ss.configuration_version AND c.state='active'
  WHERE rs.organization_id=$1 AND rs.property_id=$2 GROUP BY rs.sport ORDER BY rs.sport`,[s.organizationId,p])).rows;
@@ -70,7 +109,7 @@ export class PricingService{
   const row=(await db.query('SELECT * FROM local_pricing_quotes WHERE id=$1 AND organization_id=$2',[id,s.organizationId])).rows[0];if(!row)throw new NotFoundException();const p=await this.access(db,s,row.property_id);
   if(!propertyConfigSchema.parse(p.config).modules.offlineBookings)throw new ForbiddenException();
   if(new Date(row.expires_at).getTime()<=Date.now()||p.version!==row.config_version)throw new ConflictException('QUOTE_REFRESH_REQUIRED');
-  for(const e of row.entries){const rate=await resolveLocalRate(db,s.organizationId,row.property_id,e.resourceId,e.sport,e.date);if(!rate||rate.version!==e.rateVersion||rate.source!==(e.rateSource??'resource'))throw new ConflictException('QUOTE_REFRESH_REQUIRED');}
+  for(const e of row.entries){const rate=await resolveLocalRate(db,s.organizationId,row.property_id,e.resourceId,e.sport,e.date);if(!rate||rate.version!==e.rateVersion||rate.source!==(e.rateSource??'resource')||rate.amountMinor!==e.amountPerCellMinor)throw new ConflictException('QUOTE_REFRESH_REQUIRED');}
   return{id:row.id,propertyId:row.property_id,currency:row.currency,totalMinor:Number(row.total_minor),entries:row.entries,expiresAt:row.expires_at,inventoryReserved:false};
  },8000);}
 }

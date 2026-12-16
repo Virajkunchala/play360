@@ -1,5 +1,9 @@
 # Decision record
 
+## Snooker table prices
+
+Keep the Snooker sport rate as the default and allow explicit weekday and weekend hourly overrides for active 60-minute tables. Use the same resolver for timed sessions, staff quotes and booking confirmation. Version each edit and removal so rate history and open sessions remain traceable. Preserve separate partner channel prices.
+
 ## KheloMore cancellation before create
 
 Implement KheloMore's preferred cancellation treatment after an ambiguous booking timeout. Keep the `404 BOOKING_NOT_FOUND` response for an unknown reference and commit a cancellation record before returning it. Scope the record to organization, integration, external reference and each property permitted by the credential. Create checks the record under the same transaction lock before allocation. A matching create returns `409 BOOKING_CANCELLED`. Records contain only reference, scope and recording time and follow booking reference retention. Confirm this behavior in sandbox before production activation.

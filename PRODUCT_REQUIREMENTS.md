@@ -109,6 +109,8 @@ Periodic imports alone do not make two independently writable inventories safe. 
 
 Staff can start a timed session on a configured snooker or pool table when play begins. The minimum charge covers 60 minutes from that start. Each staff-approved extension adds 30 minutes at half the hourly rate recorded at the start. Start and extension must fit the table’s operating hours and respect inventory already booked, held or blocked. End play releases the table and finalizes the walk-in charge. Advance bookings continue to use the configured calendar grid.
 
+Owners and assigned managers can set weekday and weekend hourly walk-in prices for an individual Snooker table configured with 60-minute slots. The table override applies to timed play and regular staff bookings for Snooker. Tables without an override use the Snooker sport rate or the existing legacy fallback. Removing an override restores that lookup. Open sessions and completed bookings keep their recorded rates.
+
 ## 5. Optional membership module
 
 ### Pricing clarification for the initial property

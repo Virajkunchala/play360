@@ -10,7 +10,7 @@ export class HealthController {
   async ready() {
     try {
       // Missing migrations should fail readiness even if the TCP connection works.
-      await this.pool.query('SELECT 1 FROM schema_migrations WHERE name=$1', ['035_cancelled_booking_references.sql']).then(result => {
+      await this.pool.query('SELECT 1 FROM schema_migrations WHERE name=$1', ['036_snooker_table_rates.sql']).then(result => {
         if (result.rowCount !== 1) throw new Error('Migrations missing');
       });
       return { status: 'ready' };

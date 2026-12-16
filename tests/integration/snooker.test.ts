@@ -23,7 +23,7 @@ const date=businessToday();
 const root='/staff/bookings/snooker';
 const collections='/staff/properties/'+propertyId+'/collections';
 let pool:Pool,app:NestExpressApplication,base:string,key:string;
-let owner:Record<string,string>,staff:Record<string,string>,staffEmail:string;
+let owner:Record<string,string>,staff:Record<string,string>,ownerEmail:string,staffEmail:string;
 const password='Synthetic-snooker-password';
 
 before(async()=>{
@@ -61,7 +61,8 @@ function request(path:string,headers:Record<string,string>,method='GET',body?:un
 }
 async function login(isOwner:boolean) {
  const id=randomUUID(), email=randomUUID()+'@test.invalid';
- if(!isOwner)staffEmail=email;
+ if(isOwner)ownerEmail=email;
+ else staffEmail=email;
  await pool.query('INSERT INTO staff_users(id,organization_id,email,password_hash,owner) VALUES($1,$2,$3,$4,$5)',
   [id,organizationId,email,await hashPassword(password),isOwner]);
  if(!isOwner)await pool.query("INSERT INTO staff_assignments(organization_id,user_id,property_id,role) VALUES($1,$2,$3,'receptionist')",[organizationId,id,propertyId]);
@@ -179,4 +180,90 @@ test('a previous-day overrun blocks current inventory until staff end play',asyn
  assert.equal((await json(await request(root+'/'+booking.id,staff,'POST',{propertyId,action:'extend',expectedExtensions:0,requestId:randomUUID()}),422)).error.code,'SNOOKER_OUTSIDE_HOURS');
  await json(await request(root+'/'+booking.id,staff,'POST',{propertyId,action:'finish',expectedExtensions:0}),201);
  await json(await partner(currentHour+':00',end,'snooker-2'),201);
+});
+
+test('table rates override the sport price for quotes and timed play, while open play keeps its original rate', async t => {
+ const table = 'snooker-3';
+ const path = '/staff/properties/'+propertyId+'/resources/'+table+'/snooker-rate';
+ const clock = Date.parse(date+'T11:15:20+05:30');
+ t.mock.method(Date,'now',()=>clock);
+ const day = new Date(date+'T12:00:00Z').getUTCDay();
+ const next = (weekday: number) => new Date(Date.parse(date)+((weekday-day+7)%7)*86_400_000).toISOString().slice(0,10);
+ const quote = async (resourceId: string, serviceDate: string) => json(await request('/staff/pricing/quotes',staff,'POST',{
+  propertyId, entries:[{resourceId,sport:'snooker',date:serviceDate,startTime:'18:00',endTime:'19:00'}]
+ }),201);
+ const defaultQuote = await quote(table,next(1));
+ assert.equal((await request(path,staff)).status,403);
+ assert.equal((await request(path,staff,'PUT',{expectedVersion:0,weekdayMinor:70000,weekendMinor:85000})).status,403);
+ assert.equal((await request(path.replace(propertyId,foreignProperty),owner)).status,404);
+ assert.equal((await request(path.replace(table,'badminton-1'),owner)).status,404);
+ assert.equal((await request(path,owner,'PUT',{expectedVersion:0,weekdayMinor:70000,weekendMinor:null})).status,400);
+
+ const override = {expectedVersion:0,weekdayMinor:70000,weekendMinor:85000};
+ const edits = await Promise.all([request(path,owner,'PUT',override),request(path,owner,'PUT',override)]);
+ assert.deepEqual(edits.map(response=>response.status).sort(),[200,409]);
+ assert.deepEqual(await json(await request(path,owner),200),{resourceId:table,version:1,weekdayMinor:70000,weekendMinor:85000});
+ assert.equal((await request('/staff/pricing/quotes/'+defaultQuote.id,staff)).status,409);
+ const weekday = await quote(table,next(1));
+ const weekend = await quote(table,next(6));
+ assert.equal(weekday.totalMinor,70000);
+ assert.equal(weekday.entries[0].rateSource,'snooker_table');
+ assert.equal(weekend.totalMinor,85000);
+ assert.equal((await quote('snooker-6',next(1))).totalMinor,defaultQuote.totalMinor);
+
+ const started = await json(await request(root,staff,'POST',{propertyId,resourceId:table,requestId:randomUUID()}),201);
+ const openingPrice = [0,6].includes(day) ? 85000 : 70000;
+ assert.equal(started.totalMinor,openingPrice);
+ const sessionPath = root+'/'+started.id;
+ await json(await request(path,owner,'PUT',{expectedVersion:1,weekdayMinor:90000,weekendMinor:100000}),200);
+ const booking = {propertyId,reference:'TABLE-'+randomUUID(),quoteId:weekday.id,amountMinor:weekday.totalMinor,currency:'INR',
+  customer:{name:'Synthetic guest',mobile:'+919999999999'}};
+ assert.equal((await json(await request('/staff/bookings',staff,'POST',booking),409)).error.code,'QUOTE_REFRESH_REQUIRED');
+ const extension = await json(await request(sessionPath,staff,'POST',{propertyId,action:'extend',expectedExtensions:0,requestId:randomUUID()}),201);
+ assert.equal(extension.totalMinor,openingPrice*1.5);
+ await json(await request(sessionPath,staff,'POST',{propertyId,action:'finish',expectedExtensions:1}),201);
+ const saved = (await pool.query('SELECT charged_minor,entries FROM staff_booking_prices WHERE operation_id=$1',[started.id])).rows[0];
+ assert.equal(Number(saved.charged_minor),extension.totalMinor);
+ assert.equal(saved.entries[0].rateSource,'snooker_table');
+ assert.equal(saved.entries[0].rateVersion,1);
+ const fresh = await quote(table,next(1));
+ assert.equal(fresh.totalMinor,90000);
+ assert.equal((await json(await request('/staff/bookings',staff,'POST',{...booking,quoteId:fresh.id,amountMinor:89999}),422)).error.code,'PRICE_BELOW_MINIMUM');
+ await json(await request('/staff/bookings',staff,'POST',{...booking,quoteId:fresh.id,amountMinor:fresh.totalMinor}),201);
+
+ await json(await request(path,owner,'PUT',{expectedVersion:2,weekdayMinor:null,weekendMinor:null}),200);
+ const inherited = await quote(table,next(1));
+ assert.equal(inherited.totalMinor,defaultQuote.totalMinor);
+ assert.equal(inherited.entries[0].rateSource,'sport');
+});
+
+test('owner can save and clear a Snooker table price in Pricing & plans',{skip:!browserPath},async()=>{
+ const origin = process.env.STAFF_ORIGIN;
+ process.env.STAFF_ORIGIN = base;
+ const browser = await chromium.launch({executablePath:browserPath,headless:true});
+ try {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  await page.goto(base);
+  await page.getByLabel('Email',{exact:true}).fill(ownerEmail);
+  await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:/^Sign in/}).click();
+  await page.getByRole('button',{name:/Pricing & plans/}).click();
+  await page.getByLabel('Sport / category').selectOption('snooker');
+  const section = page.getByRole('region',{name:'Snooker table prices'});
+  await section.getByLabel('Snooker pricing table').selectOption('snooker-4');
+  await section.getByLabel('Table weekday price (₹ per hour)').fill('500');
+  await section.getByLabel('Table weekend price (₹ per hour)').fill('650');
+  await section.getByRole('button',{name:'Save table prices'}).click();
+  await section.getByRole('status').filter({hasText:'Table prices saved.'}).waitFor();
+  await section.getByLabel('Snooker pricing table').selectOption('snooker-5');
+  await section.getByText('Using default Snooker prices.').waitFor();
+  await section.getByLabel('Snooker pricing table').selectOption('snooker-4');
+  assert.equal(await section.getByLabel('Table weekend price (₹ per hour)').inputValue(),'650');
+  await section.getByRole('button',{name:'Use default Snooker prices'}).click();
+  await section.getByRole('status').filter({hasText:'Table now uses the default Snooker price.'}).waitFor();
+ } finally {
+  await browser.close();
+  if (origin === undefined) delete process.env.STAFF_ORIGIN;
+  else process.env.STAFF_ORIGIN = origin;
+ }
 });
