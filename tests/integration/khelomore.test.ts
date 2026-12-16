@@ -46,6 +46,16 @@ async function available(court='badminton-1'){
   assert.equal(response.status,200);return await response.json() as any;
 }
 const cancel=(ref:string)=>call('/bookings/'+ref+'/cancel',{reason:'test'});
+
+async function waitForAdvisoryWaiters(expected: number) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const {rows: [result]} = await pool.query<{count: number}>(`SELECT count(*)::int AS count FROM pg_locks
+      WHERE locktype='advisory' AND NOT granted AND database=(SELECT oid FROM pg_database WHERE datname=current_database())`);
+    if (result!.count >= expected) return;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.fail(`Expected ${expected} advisory lock waiters`);
+}
 test('certification 1–3: scoped stable discovery, full grid and unknown venue',async()=>{
   const first=await(await call('/venues')).json() as any,second=await(await call('/venues')).json() as any;
   assert.deepEqual(first,second);assert.equal(first.venues.length,1);assert.equal(first.venues[0].courts.length,17);
@@ -77,6 +87,31 @@ test('certification 4–6,10–12: create, exact reordered replay, mismatch, can
   await error(await cancel('unknown'),404,'BOOKING_NOT_FOUND');
   await error(await call('/bookings',input),409,'BOOKING_CANCELLED');
 });
+
+test('cancellation before creation survives retry and leaves the requested slots free', async () => {
+  const input = booking([slot('badminton-1', '12:00', '13:00'), slot('badminton-2', '12:00', '13:00')]);
+  await error(await cancel(input.km_booking_ref), 404, 'BOOKING_NOT_FOUND');
+  await error(await cancel(input.km_booking_ref), 404, 'BOOKING_NOT_FOUND');
+  await error(await call('/bookings', input), 409, 'BOOKING_CANCELLED');
+  await error(await call('/bookings', {...input, slots: [slot('badminton-1', '13:00', '14:00')]}), 409, 'BOOKING_CANCELLED');
+
+  const markers = await pool.query('SELECT property_id FROM cancelled_booking_references WHERE integration_id=$1 AND external_reference=$2', [integration, input.km_booking_ref]);
+  assert.deepEqual(markers.rows, [{property_id: property}]);
+  const operations = await pool.query('SELECT id FROM inventory_operations WHERE integration_id=$1 AND external_reference=$2', [integration, input.km_booking_ref]);
+  assert.equal(operations.rowCount, 0);
+  for (const range of input.slots) {
+    const view = await available(range.court_id);
+    assert.equal(view.courts[0].slots.find((entry: any) => entry.start_time === range.start_time).status, 'available');
+  }
+
+  // The same external reference in a different integration has its own lifecycle.
+  const range = input.slots[0]!;
+  await backend.createBooking({scope: playo, externalReference: input.km_booking_ref, slots: [{
+    propertyId: property, resourceId: range.court_id, date, startTime: range.start_time, endTime: range.end_time,
+  }]});
+  await backend.cancelBooking(playo, input.km_booking_ref);
+});
+
 test('certification 7: multi-slot conflict rolls back every new allocation',async()=>{
   const taken=booking([slot('badminton-2','06:00','07:00')]);assert.equal((await call('/bookings',taken)).status,201);
   const failed=booking([slot('badminton-2','06:00','07:00'),slot('badminton-2','07:00','08:00')]);
@@ -213,16 +248,39 @@ test('client disconnect does not release a committed booking; retry/cancel recov
   const pending=fetch(base+prefix+'/bookings',{method:'POST',headers:{'X-Api-Key':key,'Content-Type':'application/json'},body:JSON.stringify(input),signal:abort.signal});
   void pending.catch(()=>{});
   try{
-    let waiting=false;
-    for(let attempt=0;attempt<100;attempt++){
-      if((await pool.query("SELECT 1 FROM pg_locks WHERE locktype='advisory' AND NOT granted")).rowCount){waiting=true;break;}
-      await new Promise(resolve=>setTimeout(resolve,10));
-    }
-    assert.equal(waiting,true);abort.abort();await assert.rejects(pending);
+    await waitForAdvisoryWaiters(1);abort.abort();await assert.rejects(pending);
   }finally{await holder.query('ROLLBACK');holder.release();}
   // Cancellation/creation share the reference mutex; retry waits for the in-flight commit.
   const recovered=await call('/bookings',input);assert.equal(recovered.status,200);
   assert.equal((await recovered.json() as any).status,'confirmed');await cancel(input.km_booking_ref);
+});
+
+test('cancellation waits for an in-flight creation and releases the committed booking', async () => {
+  const range = {propertyId: property, resourceId: 'badminton-4', date, startTime: '17:00', endTime: '18:00'};
+  const input = booking([slot(range.resourceId, range.startTime, range.endTime)]);
+  const holder = await pool.connect();
+  let creation: Promise<Response>;
+  let cancellation: Promise<Response>;
+  try {
+    await holder.query('BEGIN');
+    await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['cell-day:' + org + ':' + dayKey(range)]);
+    creation = call('/bookings', input);
+    void creation.catch(() => {});
+    await waitForAdvisoryWaiters(1);
+    cancellation = cancel(input.km_booking_ref);
+    void cancellation.catch(() => {});
+    await waitForAdvisoryWaiters(2);
+  } finally {
+    await holder.query('ROLLBACK');
+    holder.release();
+  }
+  const [created, cancelled] = await Promise.all([creation, cancellation]);
+  assert.equal(created.status, 201);
+  assert.equal(cancelled.status, 200);
+  assert.equal((await cancelled.json() as any).partner_booking_id, (await created.json() as any).partner_booking_id);
+  await error(await call('/bookings', input), 409, 'BOOKING_CANCELLED');
+  const view = await available(range.resourceId);
+  assert.equal(view.courts[0].slots.find((entry: any) => entry.start_time === range.startTime).status, 'available');
 });
 
 test('certification 18: partner-owned blocks and closed resources stay unavailable after release',async()=>{
@@ -246,6 +304,12 @@ test('ID-only cancellation cannot bypass a credential property subset',async()=>
   await error(await call('/bookings/'+input.km_booking_ref+'/cancel',{},narrow),403,'FORBIDDEN');
   assert.equal((await available('badminton-4')).courts[0].slots.find((item:any)=>item.start_time==='16:00').status,'booked');
   await cancel(input.km_booking_ref);
+  const fresh = booking([slot('badminton-4', '16:00', '17:00')]);
+  await error(await call('/bookings/' + fresh.km_booking_ref + '/cancel', {}, narrow), 404, 'BOOKING_NOT_FOUND');
+  const markers = await pool.query('SELECT property_id FROM cancelled_booking_references WHERE integration_id=$1 AND external_reference=$2', [integration, fresh.km_booking_ref]);
+  assert.deepEqual(markers.rows, [{property_id: extra}]);
+  assert.equal((await call('/bookings', fresh)).status, 201);
+  await cancel(fresh.km_booking_ref);
 });
 
 test('local successful mutation p95 satisfies the 3-second requirement',()=>{

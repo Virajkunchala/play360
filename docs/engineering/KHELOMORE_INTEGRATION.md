@@ -18,7 +18,7 @@ Read before modifying this adapter. Authority: ../../khelomore-venue-partner-api
 | GET /venues | 200; stable mapped external venue/court IDs, native schedules, scoped venues only |
 | GET /venues/:venue_id/availability | 200; all mapped courts/native slots, optional court filter; available price in INR; primary read-after-write |
 | POST /bookings | 201 confirmed after commit; replay 200 original body; changed slots 409 IDEMPOTENCY_CONFLICT; whole batch atomic |
-| POST /bookings/:km_booking_ref/cancel | 200 whole booking cancelled; repeat 200; unknown 404 BOOKING_NOT_FOUND |
+| POST /bookings/:km_booking_ref/cancel | 200 whole booking cancelled or repeated cancellation. An unknown reference returns 404 BOOKING_NOT_FOUND after recording cancellation. |
 | POST /blocks | Ordered per-range partial results; existing owned block ID on replay; 409 only if all unavailable |
 | POST /blocks/release | 200 released/not_found; explicit ID takes precedence; never release another integration's booking/block |
 
@@ -37,13 +37,14 @@ Resolve provider IDs through organization/integration/property mappings. Do not 
 - Mutations execute synchronously with bounded pool wait, SQL/lock timeouts and an overall transaction budget. Never return success for a queued booking or race an HTTP timeout against a still-running commit.
 - No automatic external retries: this is an inbound API. Retry only complete rolled-back work if bounded/reviewed; initial implementation reports technical failure rather than retrying uncertain commits.
 - Lost response after commit is handled by durable replay or cancel. Connection loss does not auto-release confirmed inventory. A local audit cannot prove whether KheloMore refunded.
+- Create and cancel take the same transaction lock for an integration and reference. Migration 035 records a cancel that finds no booking for the properties permitted by the key. Play360 returns `404 BOOKING_NOT_FOUND` after commit. A later create for a recorded property and reference returns `409 BOOKING_CANCELLED` before allocation. Repeated unknown cancels use the original record.
 - Per-credential fixed-second rate limit is 20 requests/second (above required 10), shared through PostgreSQL across API processes. 429 includes Retry-After. Expired counters are cleaned. Invalid-credential flood protection belongs at ingress; do not cache authorization through revocation.
 - Target availability p95 <=1.5s / p99 <=3s, mutations p95 <=3s. Connect/read limits 20/30s are hard failure limits, not normal operating budgets.
 
 ## Explicit draft ambiguities / production dependencies
 
-- A truly unknown cancel precedes create: spec requires 404 no-op but does not define later-create prevention. Do not invent tombstone semantics; agree reconciliation/cancel guarantees before production.
-- Replay after cancellation: returning original confirmed body would falsely suggest active inventory. Local policy rejects with 409 BOOKING_CANCELLED; this extension requires partner acceptance.
+- Cancellation before creation follows KheloMore's requested persistent-reference behavior. Confirm in sandbox that KheloMore accepts the retained `404` response for unknown cancellation and the subsequent `409 BOOKING_CANCELLED` create response.
+- Replays of a cancelled booking with identical slots return `409 BOOKING_CANCELLED`. Validate this in partner UAT.
 - Multi-cell block: implement indivisible original range, partial success across ranges; overlapping requests and block-ID release scope require partner confirmation.
 - Unavailable closed range has no owner; local block result uses held_by partner to satisfy its required field, while availability closed omits holder. Confirm this interpretation.
 - Multi-sport discovery has one physical court: use a stable first alphabetically sorted configured sport until a primary-sport mapping is specified.
@@ -57,6 +58,7 @@ Provider registry remains uncertified. Production routes must remain disabled un
 - Invalid/revoked/expired/wrong-provider/wrong-environment keys, narrow property scopes, unknown IDs and denied permissions.
 - Same ref changed range, concurrent same-ref and competing refs, no partial allocation, native range/midnight/date/horizon validation.
 - Exact original replay after lost response, customer/payment snapshot without log leakage, cancel/create serialization and terminal replay rejection.
+- Cancel first and retry cancellation, then confirm that delayed creates leave slots free. When create takes the lock first, cancel its committed booking. Check property and integration isolation for unknown cancellation records.
 - Block partial success/order/replay, release replay, foreign/stale block IDs and ID precedence.
 - Malformed JSON, missing fields, fractional money, unknown fields, appropriate error envelope, rate burst/Retry-After.
 - 100-call latency sample, paced per-key throughput and SQL-lock timeout rollback. These local results are not external certification or measured VPS uptime.

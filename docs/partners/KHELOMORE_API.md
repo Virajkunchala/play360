@@ -199,7 +199,7 @@ Success, HTTP 201:
 ```
 The response confirms allocation, not payment collection by Play360. No amount/add-on breakdown is returned in this receipt. A difference between submitted payment and configured availability price alone does not reject the booking.
 
-Retry rules: same reference and same canonical slot ranges returns HTTP 200 with original body/IDs, even if input slot ordering changes. Customer/payment changes on such a replay do not update original facts. Different slots under that reference return 409 `IDEMPOTENCY_CONFLICT`. A replay after cancellation currently returns 409 `BOOKING_CANCELLED` (requires partner acceptance). Never change the reference just to retry a timeout: the first request may have committed.
+Retrying the same reference and slots for a confirmed booking returns HTTP 200 with the original body and IDs, including when the slot order changes. Play360 retains the original customer and payment details. Different slots for an existing booking return `409 IDEMPOTENCY_CONFLICT`. An identical replay of a cancelled booking or a create after a recorded early cancellation returns `409 BOOKING_CANCELLED`. Reuse the original reference after a timeout because the first request may have committed.
 
 Conflict example, HTTP 409:
 
@@ -248,7 +248,9 @@ Response HTTP 200:
   "partner_booking_id": "6fcaed89-749d-4ecf-a2ef-c942eb504038"
 }
 ```
-Cancels all ranges of the booking and releases its allocations. Repeat cancellation returns the same cancelled identity. An unknown reference returns `404 BOOKING_NOT_FOUND` without changing inventory. Cancellation does not process customer money; no cancellation fee or refund amount is calculated by this endpoint. Agree how to handle cancellation arriving ahead of a delayed create during UAT.
+Cancels all ranges of the booking and releases its allocations. Repeat cancellation returns the same cancelled identity. KheloMore handles any customer refund.
+
+For an unknown reference, Play360 records cancellation for the venues permitted by the caller's key and returns `404 BOOKING_NOT_FOUND` after the record commits. A repeated cancel for that unknown reference still returns `404`. A later create for the same reference and a recorded venue returns `409 BOOKING_CANCELLED`, leaving the slot status as it was.
 
 ### POST /blocks
 

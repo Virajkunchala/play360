@@ -22,6 +22,10 @@ type Operation = {
 type Cell = { id: string; start_minute: number; end_minute: number; price_minor: string; resource_id: string; business_date: string };
 type Occupant = { cell_id: string; operation_id: string; integration_id: string | null; provider: string; external_reference: string; public_id: string; kind: string; state: string };
 type InventoryScope=IntegrationScope|{organizationId:string;propertyIds:readonly string[];staff:true};
+type TransitionOptions = {
+  onTransition?: (client: PoolClient, rows: readonly Operation[]) => Promise<void>;
+  rememberUnknownBooking?: boolean;
+};
 type SnookerSession = {
   operation_id: string; resource_id: string; business_date: string; started_at: Date;
   authorized_until: Date; initial_rate_minor: string; extension_count: number;
@@ -232,8 +236,14 @@ export class ManagedInventoryBackend implements InventoryBackend {
       const previous = await Promise.all(normalized.map(command => this.read(client, scope, command.externalReference)));
       for (let i = 0; i < normalized.length; i++) {
         const old = previous[i], command = normalized[i]!;
-        if (old && (old.kind !== kind || old.request_hash !== fingerprint(kind, command.slots))) throw new InventoryError('IDEMPOTENCY_CONFLICT', 409);
         for (const slot of command.slots) await this.property(client, scope, slot.propertyId);
+        if (kind === 'booking') {
+          const cancelled = await client.query(`SELECT 1 FROM cancelled_booking_references
+            WHERE organization_id=$1 AND integration_id=$2 AND external_reference=$3 AND property_id=ANY($4::uuid[])
+            LIMIT 1`, [scope.organizationId, scope.integrationId, command.externalReference, command.slots.map(slot => slot.propertyId)]);
+          if (cancelled.rowCount) throw new InventoryError('BOOKING_CANCELLED', 409);
+        }
+        if (old && (old.kind !== kind || old.request_hash !== fingerprint(kind, command.slots))) throw new InventoryError('IDEMPOTENCY_CONFLICT', 409);
       }
       const fresh = normalized.filter((_, index) => !previous[index]);
       const policies=new Map<string,Awaited<ReturnType<typeof readPolicy>>>();
@@ -758,7 +768,7 @@ export class ManagedInventoryBackend implements InventoryBackend {
   }
 
   private async transition(scope: IntegrationScope, references: readonly string[], action: 'confirm' | 'cancelBooking' | 'cancelOrder',
-    onTransition?:(client:PoolClient,rows:readonly Operation[])=>Promise<void>): Promise<Operation[]> {
+    options: TransitionOptions = {}): Promise<Operation[]> {
     if (!references.length || references.length > 100 || new Set(references).size !== references.length) throw new InventoryError('BAD_REQUEST', 400);
     return this.inTransaction(async client => {
       await this.scope(client, scope, 'inventory:write');
@@ -773,6 +783,14 @@ export class ManagedInventoryBackend implements InventoryBackend {
         const row = action === 'cancelBooking' ? await this.read(client, scope, reference) :
           (await client.query<Operation>('SELECT * FROM inventory_operations WHERE organization_id=$1 AND integration_id=$2 AND public_id=$3 AND kind=$4',
             [scope.organizationId, scope.integrationId, reference, 'hold'])).rows[0];
+        if (!row && options.rememberUnknownBooking) {
+          // The cancel route supplies only a reference. Use the credential's authorised properties.
+          await client.query(`INSERT INTO cancelled_booking_references(organization_id,integration_id,external_reference,property_id)
+            SELECT organization_id,integration_id,$3,property_id FROM integration_properties
+            WHERE organization_id=$1 AND integration_id=$2 AND property_id=ANY($4::uuid[])
+            ON CONFLICT DO NOTHING`, [scope.organizationId, scope.integrationId, reference, scope.propertyIds]);
+          return [];
+        }
         if (!row || (action === 'cancelBooking' && row.kind === 'block')) throw new InventoryError('BOOKING_NOT_FOUND', 404);
         for (const slot of row.slots) await this.property(client, scope, slot.propertyId);
         rows.push(row);
@@ -795,7 +813,7 @@ export class ManagedInventoryBackend implements InventoryBackend {
         }
       }
       const final=(await client.query<Operation>('SELECT * FROM inventory_operations WHERE id=ANY($1::uuid[])', [rows.map(row => row.id)])).rows.sort((a,b) => rows.findIndex(row => row.id === a.id) - rows.findIndex(row => row.id === b.id));
-      if(onTransition)await onTransition(client,final);
+      if (options.onTransition) await options.onTransition(client,final);
       return final;
     });
   }
@@ -804,11 +822,13 @@ export class ManagedInventoryBackend implements InventoryBackend {
   }
   async transitionProviderEntries<T>(scope:IntegrationScope,refs:readonly string[],action:'confirm'|'cancelBooking'|'cancelOrder',writer:(client:PoolClient,operationIds:readonly string[])=>Promise<T>):Promise<T>{
     let response!:T;
-    await this.transition(scope,refs,action,async(client,rows)=>{response=await writer(client,rows.map(row=>row.id));});
+    await this.transition(scope,refs,action,{onTransition:async(client,rows)=>{response=await writer(client,rows.map(row=>row.id));}});
     return response;
   }
-  async cancelBooking(scope: IntegrationScope, reference: string): Promise<BookingResult> {
-    const row = (await this.transition(scope, [reference], 'cancelBooking'))[0]!;
+  async cancelBooking(scope: IntegrationScope, reference: string, options: {rememberUnknownBooking?: boolean} = {}): Promise<BookingResult> {
+    const [row] = await this.transition(scope, [reference], 'cancelBooking', options);
+    // A recorded cancellation must commit before the adapter returns a not-found response.
+    if (!row) throw new InventoryError('BOOKING_NOT_FOUND', 404);
     return { bookingId: row.public_id, status: 'cancelled' };
   }
   async cancelOrder(scope: IntegrationScope, orderIds: readonly string[]): Promise<void> { await this.transition(scope, orderIds, 'cancelOrder'); }

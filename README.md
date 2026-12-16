@@ -149,7 +149,7 @@ Engine rules:
 - Cancellation respects remaining resource closures. Configuration/grid version changes require migration instead of silently rebuilding committed cells.
 - Current managed implementation supports exclusive resources, IST and INR. Ticketing, remote inventory, advanced calendar overrides/rate rules and staff authorization are later scope.
 
-Unknown-reference cancellation returns a canonical not-found error. A cancellation that truly arrives before creation, and replay-after-cancel wire responses, still require partner agreement; no tombstone protocol or reconciliation API is invented here. Canonical terminal replay reflects current state, which partner adapters must map under their agreed contract.
+KheloMore cancellation of an unknown reference returns `404 BOOKING_NOT_FOUND` after recording it for the credential's permitted properties. A delayed create for that reference and property returns `409 BOOKING_CANCELLED` before allocation. Apply migration 035 before starting the updated API, then verify both request orders during sandbox partner testing.
 
 ## Fixtures and keys
 

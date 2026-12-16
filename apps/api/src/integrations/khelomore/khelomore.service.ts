@@ -95,7 +95,7 @@ export class KheloMoreService {
     }
   }
   async cancel(scope:IntegrationScope,reference:string){
-    const result=await this.inventory.cancelBooking(scope,reference);
+    const result=await this.inventory.cancelBooking(scope,reference,{rememberUnknownBooking:true});
     return {status:'cancelled',km_booking_ref:reference,partner_booking_id:result.bookingId};
   }
   private async unavailable(scope:IntegrationScope,venue:Venue,courts:readonly Court[],slots:readonly KmSlot[],conflicts?:InventoryError['slots']){

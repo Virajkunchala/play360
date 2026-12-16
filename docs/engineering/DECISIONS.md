@@ -1,5 +1,9 @@
 # Decision record
 
+## KheloMore cancellation before create
+
+Implement KheloMore's preferred cancellation treatment after an ambiguous booking timeout. Keep the `404 BOOKING_NOT_FOUND` response for an unknown reference and commit a cancellation record before returning it. Scope the record to organization, integration, external reference and each property permitted by the credential. Create checks the record under the same transaction lock before allocation. A matching create returns `409 BOOKING_CANCELLED`. Records contain only reference, scope and recording time and follow booking reference retention. Confirm this behavior in sandbox before production activation.
+
 ## 2026-12-06 Partner API URL versions
 
 Use `/integrations/khelomore/v1` and `/integrations/playo/v1` for Play360's first public partner release. Version prefixes are required from the first partner handover. The Playo adapter follows Playo's v2.0 contract. Use a new major URL version for a breaking contract change and agree the transition with the affected partner. Compatible fixes can ship under the current URL.
@@ -96,7 +100,7 @@ Record new decisions as: date; decision; status (confirmed/proposed); reason; co
 - Resource-day advisory locks serialize writes and safe cell creation; unique active allocations and interval exclusion constraints provide database protection. Unrelated resource-days are not globally serialized.
 - Ordinary primary calendar reads avoid allocation locks once generated; generation fallback and cleanup still use transactions.
 - Canonical hold/booking batch APIs store durable IDs/range fingerprints and state. Terminal replay never reallocates cancelled inventory; mixed terminal/fresh requests fail atomically.
-- Explicit hold policy only; no Playo production TTL assumed. Unknown cancellation tombstones and wire terminal replay remain partner-agreement items.
+- Require an explicit Playo hold policy for production. KheloMore's unknown cancellation behavior is covered by the cancellation-before-create decision above. Validate terminal replay during partner UAT.
 - Blocks are indivisible per original range but partial across a batch. This conservative multi-cell interpretation remains to be confirmed with KheloMore before certification.
 - Staff mutation HTTP endpoints are deferred to staff authentication/operations scope. Current availability is a provider-scoped foundation endpoint, not a certified marketplace response.
 
