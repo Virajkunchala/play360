@@ -20,6 +20,14 @@ GET /staff/developer/access returns only enabled for the signed-in account. GET 
 - HTTP metrics use registered route templates and method only, never query strings, raw unmatched paths, headers or bodies. Static successful responses and developer polling are excluded.5-minute counters use second buckets; current routes are bounded to100 plus an aggregate overflow group. At most5000 recent latency samples are retained; full counts and sampled p95 are labelled separately. Success p95 includes responses below400.499 denotes a disconnected client.
 - UI polls every10 seconds only when visible and stops on unmount. Server snapshots are coalesced/cached up to5 seconds to limit database work. A403 clears existing metrics. Login after logout resets to Dashboard.
 
+## Partner activity
+
+Open **Developer monitor → Partner activity** to see KheloMore and Playo traffic observed by the current API process. The five-minute counters include requests, HTTP 5xx responses and interrupted requests on matched v1 routes. **No recent traffic** means the process saw no matching requests in that window.
+
+**Last successful booking request** includes KheloMore booking creates or successful replays and Playo direct booking creates or order confirmations. Its timestamp can remain visible after recent traffic ages out and resets when the API restarts. Requests stopped before route matching or at the proxy are outside the partner counts.
+
+Choose **View open alerts** or **View inventory reconciliation** to open the relevant Operations section for the selected property. The buttons require existing property operations access. See the [Operations runbook](OPERATIONS_RUNBOOK.md).
+
 ## Limitations
 
 This is live process-local monitoring, not a durable historical metrics store. Restart resets HTTP data, and multiple API processes are not aggregated. It cannot detect its own outage from inside a stopped process. GoDaddy network monitoring, external health checks, alert delivery, backup verification and certificate-expiry checks remain separate. No shell execution, account grants, database repair, booking changes or resize/restart actions are offered in the UI.

@@ -1,5 +1,7 @@
 # Current engineering context
 
+Developer Monitor shows separate observed KheloMore and Playo request counts, server errors, interruptions and the last successful booking request. Use its property-scoped Operations shortcuts for open alerts and inventory reconciliation. See the [Developer Monitor runbook](DEVELOPER_MONITOR_RUNBOOK.md).
+
 Snooker tables support optional, versioned weekday and weekend hourly walk-in prices. The shared lookup uses an explicit table price before the sport default and legacy resource rate. Owners and assigned managers set or clear table prices in Pricing & plans. Timed sessions keep the opening rate, while staff quotes refresh when their effective price changes. Apply migration 036 before starting the updated API. See [Snooker sessions](SNOOKER_SESSIONS_HARNESS.md) and [sport pricing](SPORT_PRICING_HARNESS.md).
 
 Collections module added under Finance and the staff Collections screen. Read [PAYMENTS_HARNESS.md](PAYMENTS_HARNESS.md), [implementation plan](PAYMENTS_IMPLEMENTATION_PLAN.md) and [runbook](PAYMENTS_RUNBOOK.md). Property/environment tracking is opt-in via owner/manager; activation windows prevent guessed legacy balances. Cash/UPI/split receipts, outstanding/refund due, explicit bounded refunds/corrections, per-staff totals, daily cash closing/handover and manual UPI statement review are implemented locally. New membership requests require full payment split atomically when enabled. No automatic bank verification, expenses, automatic float carry-forward or marketplace payment recollection.

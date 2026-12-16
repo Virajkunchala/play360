@@ -1,5 +1,9 @@
 # Decision record
 
+## Partner activity monitoring
+
+Use process-local counters from matched KheloMore and Playo routes to show observed traffic. Store the last successful booking request time per partner in memory. Keep the existing property permissions for Operations alerts and inventory reconciliation.
+
 ## Snooker table prices
 
 Keep the Snooker sport rate as the default and allow explicit weekday and weekend hourly overrides for active 60-minute tables. Use the same resolver for timed sessions, staff quotes and booking confirmation. Version each edit and removal so rate history and open sessions remain traceable. Preserve separate partner channel prices.

@@ -9,3 +9,26 @@ test('request telemetry excludes static/developer traffic, bounds samples and ex
  assert.equal(percentile([],0.95),null);assert.equal(percentile([1,2,3,4,5],.95),5);
 });
 test('request telemetry caps route cardinality',()=>{const m=new RequestMetrics();for(let i=0;i<200;i++)m.record('GET','/registered-'+i,200,2);assert.ok(m.view().routes.length<=101);});
+
+test('partner activity counts recent errors independently and retains the last completed booking after the window', () => {
+ const metrics = new RequestMetrics();
+ const now = Date.now();
+ for (let index = 0; index < 100; index++) metrics.record('GET', '/registered-' + index, 200, 2, now);
+ metrics.record('POST', '/integrations/khelomore/v1/bookings', 201, 5, now);
+ metrics.record('POST', '/integrations/khelomore/v1/bookings/:reference/cancel', 200, 5, now + 1000);
+ metrics.record('GET', '/integrations/khelomore/v1/venues/:venueId/availability', 503, 5, now + 1000);
+ metrics.record('POST', '/integrations/playo/v1/order/create', 200, 5, now + 1000);
+ metrics.record('POST', '/integrations/playo/v1/order/confirm', 499, 5, now + 1000);
+ assert.deepEqual(metrics.view(now + 1000).partners, [
+  { provider: 'khelomore', requests: 3, serverErrors: 1, aborted: 0, lastSuccessfulBookingAt: new Date(now).toISOString() },
+  { provider: 'playo', requests: 2, serverErrors: 0, aborted: 1, lastSuccessfulBookingAt: null }
+ ]);
+ metrics.record('POST', '/integrations/playo/v1/order/confirm', 200, 5, now + 2000);
+ metrics.record('POST', '/integrations/playo/v1/booking/create', 200, 5, now + 3000);
+ metrics.record('POST', '/integrations/playo/v1/booking/cancel', 200, 5, now + 4000);
+ metrics.record('POST', '/integrations/playo/v1/booking/create', 503, 5, now + 4000);
+ assert.deepEqual(metrics.view(now + 306000).partners, [
+  { provider: 'khelomore', requests: 0, serverErrors: 0, aborted: 0, lastSuccessfulBookingAt: new Date(now).toISOString() },
+  { provider: 'playo', requests: 0, serverErrors: 0, aborted: 0, lastSuccessfulBookingAt: new Date(now + 3000).toISOString() }
+ ]);
+});
